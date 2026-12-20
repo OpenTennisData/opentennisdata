@@ -18,6 +18,8 @@
 //   --effort <level>            low | medium | high | xhigh | max (default high)
 //   --max-turns <n>             tool-use turns per question (default 12)
 //   --concurrency <n>           questions in flight (default 4)
+//   --budget <dollars>          stop starting API calls once the estimated spend,
+//                               grading included, reaches this (default 25; 0 = no cap)
 //   --out <dir>                 where results go (default eval/results/<timestamp>)
 //
 // Credentials: the SDK's usual chain (ANTHROPIC_API_KEY, or `ant auth login`).
@@ -51,6 +53,7 @@ const { values: opt } = parseArgs({
     effort: { type: 'string', default: 'high' },
     'max-turns': { type: 'string', default: '12' },
     concurrency: { type: 'string', default: '4' },
+    budget: { type: 'string', default: '25' },
     out: { type: 'string' },
   },
 });
@@ -62,6 +65,23 @@ const PRICES = {
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01 },
 };
+
+// Estimated spend so far, shared by every run in flight. Runs stop starting
+// API calls once it reaches the budget.
+const spend = { dollars: 0, budget: Number(opt.budget), abort: null };
+const overBudget = () => spend.budget > 0 && spend.dollars >= spend.budget;
+const emptyUsage = () => ({ input: 0, output: 0, cache_read: 0, cache_write: 0 });
+
+function addUsage(total, u, model) {
+  const t = {
+    input: u?.input_tokens ?? 0,
+    output: u?.output_tokens ?? 0,
+    cache_read: u?.cache_read_input_tokens ?? 0,
+    cache_write: u?.cache_creation_input_tokens ?? 0,
+  };
+  for (const k of Object.keys(t)) total[k] += t[k];
+  spend.dollars += cost(model, t) ?? 0;
+}
 
 // ── The prompt both conditions share ─────────────────────────────────────────
 
@@ -124,6 +144,10 @@ async function answer(client, mcp, ctx, q, condition) {
   const t0 = Date.now();
   const maxTurns = Number(opt['max-turns']);
   while (record.turns < maxTurns) {
+    if (overBudget() || spend.abort) {
+      record.stop_reason = spend.abort ? 'aborted' : 'budget';
+      break;
+    }
     record.turns++;
     const response = await client.beta.messages.create({
       model: opt.model,
@@ -138,10 +162,7 @@ async function answer(client, mcp, ctx, q, condition) {
       messages,
     });
     const u = response.usage;
-    record.usage.input += u.input_tokens ?? 0;
-    record.usage.output += u.output_tokens ?? 0;
-    record.usage.cache_read += u.cache_read_input_tokens ?? 0;
-    record.usage.cache_write += u.cache_creation_input_tokens ?? 0;
+    addUsage(record.usage, u, opt.model);
     if ((u.iterations ?? []).some(i => i.type === 'fallback_message')) record.fallback = true;
     record.stop_reason = response.stop_reason;
     messages.push({ role: 'assistant', content: response.content });
@@ -177,7 +198,7 @@ async function answer(client, mcp, ctx, q, condition) {
 
 const Verdict = z.object({ pass: z.boolean(), reason: z.string() });
 
-async function judge(client, q, answerText) {
+async function judge(client, q, answerText, usage) {
   const prompt = `You grade one answer from an AI assistant to a tennis question. The data behind it ends in May/June 2026.
 
 <question>${q.question}</question>
@@ -194,14 +215,18 @@ Pass the answer only if it meets the rubric and agrees with the reference answer
     fallbacks: 'default',
     messages: [{ role: 'user', content: prompt }],
   });
+  addUsage(usage, response.usage, opt['judge-model'] ?? opt.model);
   if (response.stop_reason === 'refusal' || !response.parsed_output) return { pass: false, reason: `grader returned no verdict (${response.stop_reason})` };
   return response.parsed_output;
 }
 
 async function grade(client, q, rec) {
   const text = textChecks(q, rec.answer);
-  const j = q.rubric && rec.answer ? await judge(client, q, rec.answer) : null;
-  return { ...rec, text_ok: text.ok, missing: text.missing, rejected: text.rejected, judge: j, pass: text.ok && (!q.rubric || !!j?.pass) };
+  const judge_usage = emptyUsage();
+  const skipped = rec.stop_reason === 'budget' || rec.stop_reason === 'aborted';
+  const j = q.rubric && rec.answer && !skipped && !spend.abort ? await judge(client, q, rec.answer, judge_usage) : null;
+  return { ...rec, skipped, judge_usage, text_ok: text.ok, missing: text.missing, rejected: text.rejected, judge: j,
+    pass: !skipped && text.ok && (!q.rubric || !!j?.pass) };
 }
 
 // ── Running and reporting ────────────────────────────────────────────────────
@@ -228,7 +253,28 @@ function summary(graded, questions) {
   const conditions = [...new Set(graded.map(g => g.condition))];
   const kinds = ['fact', 'guardrail', 'analysis'];
   const byId = Object.fromEntries(questions.map(q => [q.id, q]));
-  const rate = rows => (rows.length ? `${rows.filter(r => r.pass).length}/${rows.length} (${Math.round((100 * rows.filter(r => r.pass).length) / rows.length)}%)` : '–');
+  const done = rows => rows.filter(r => !r.skipped);
+  const rate = all => {
+    const rows = done(all);
+    return rows.length ? `${rows.filter(r => r.pass).length}/${rows.length} (${Math.round((100 * rows.filter(r => r.pass).length) / rows.length)}%)` : '–';
+  };
+  const spent = rows => {
+    const t = rows.flatMap(g => [cost(g.model, g.usage), cost(opt['judge-model'] ?? g.model, g.judge_usage ?? emptyUsage())]);
+    return t.some(x => x === null) ? '–' : `$${t.reduce((s, x) => s + x, 0).toFixed(2)}`;
+  };
+  const notRun = graded.filter(g => g.skipped);
+  // On a subset, project the full set's cost from the average cost per run
+  // of each kind of question here (overall average for a kind not tried).
+  const runCost = g => (cost(g.model, g.usage) ?? NaN) + (cost(opt['judge-model'] ?? g.model, g.judge_usage ?? emptyUsage()) ?? NaN);
+  const avg = rows => (rows.length ? rows.reduce((s, g) => s + runCost(g), 0) / rows.length : NaN);
+  const completed = done(graded);
+  const projected = ['fact', 'guardrail', 'analysis'].reduce((sum, k) => {
+    const a = avg(completed.filter(g => byId[g.id]?.kind === k));
+    return sum + QUESTIONS.filter(q => q.kind === k).length * conditions.length * (Number.isNaN(a) ? avg(completed) : a);
+  }, 0);
+  const projection = questions.length < QUESTIONS.length && Number.isFinite(projected)
+    ? [`**Projected cost of all ${QUESTIONS.length} questions** in these conditions: about $${projected.toFixed(2)}, from the average cost per run of each kind of question here.`, '']
+    : [];
   const lines = [
     `# Question set results`,
     '',
@@ -238,18 +284,21 @@ function summary(graded, questions) {
     `|---|${conditions.map(() => '---:').join('|')}|`,
     `| All | ${conditions.map(c => rate(graded.filter(g => g.condition === c))).join(' | ')} |`,
     ...kinds.map(k => `| ${k} | ${conditions.map(c => rate(graded.filter(g => g.condition === c && byId[g.id]?.kind === k))).join(' | ')} |`),
-    `| Tool calls per question | ${conditions.map(c => { const r = graded.filter(g => g.condition === c); return r.length ? (r.reduce((s, g) => s + g.tool_calls.length, 0) / r.length).toFixed(1) : '–'; }).join(' | ')} |`,
-    `| Estimated cost | ${conditions.map(c => { const r = graded.filter(g => g.condition === c); const t = r.map(g => cost(g.model, g.usage)); return t.some(x => x === null) ? '–' : `$${t.reduce((s, x) => s + x, 0).toFixed(2)}`; }).join(' | ')} |`,
+    `| Tool calls per question | ${conditions.map(c => { const r = done(graded.filter(g => g.condition === c)); return r.length ? (r.reduce((s, g) => s + g.tool_calls.length, 0) / r.length).toFixed(1) : '–'; }).join(' | ')} |`,
+    `| Estimated cost, grading included | ${conditions.map(c => spent(graded.filter(g => g.condition === c))).join(' | ')} |`,
     '',
+    ...projection,
+    ...(notRun.length ? [`**Not run:** ${notRun.length} of ${graded.length} (${spend.abort ? `stopped: ${spend.abort}` : `the $${spend.budget} budget was reached`}). Scores count completed runs only.`, ''] : []),
     '## By question',
     '',
     `| Id | Kind | ${conditions.join(' | ')} | Question |`,
     `|---|---|${conditions.map(() => '---').join('|')}|---|`,
-    ...questions.map(q => `| ${q.id} | ${q.kind} | ${conditions.map(c => { const g = graded.find(x => x.id === q.id && x.condition === c); return !g ? '–' : g.pass ? 'pass' : 'FAIL'; }).join(' | ')} | ${q.question.replace(/\|/g, '/')} |`),
+    ...questions.map(q => `| ${q.id} | ${q.kind} | ${conditions.map(c => { const g = graded.find(x => x.id === q.id && x.condition === c); return !g || g.skipped ? '–' : g.pass ? 'pass' : 'FAIL'; }).join(' | ')} | ${q.question.replace(/\|/g, '/')} |`),
     '',
     '## Failures',
     '',
-    ...graded.filter(g => !g.pass).map(g => `- **${g.id} (${g.condition})**: ${[
+    ...(graded.some(g => !g.pass && !g.skipped) ? [] : ['None.']),
+    ...graded.filter(g => !g.pass && !g.skipped).map(g => `- **${g.id} (${g.condition})**: ${[
       g.missing?.length ? `missing ${g.missing.map(m => `\`${m}\``).join(', ')}` : '',
       g.rejected?.length ? `matched rejected ${g.rejected.map(m => `\`${m}\``).join(', ')}` : '',
       g.judge && !g.judge.pass ? `grader: ${g.judge.reason}` : '',
@@ -269,7 +318,10 @@ async function main() {
 
   const only = opt.only ? new Set(opt.only.split(',')) : null;
   const questions = QUESTIONS.filter(q => !only || only.has(q.id));
-  const client = new Anthropic();
+  const client = new Anthropic({ maxRetries: 4 });
+  for (const m of [opt.model, opt['judge-model'] ?? opt.model]) {
+    if (spend.budget > 0 && !PRICES[m]) throw new Error(`No price on file for ${m}, so the budget cannot be enforced. Add it to PRICES, or pass --budget 0 to run without a cap.`);
+  }
 
   if (opt.grade) {
     const recs = readFileSync(opt.grade, 'utf8').trim().split('\n').map(l => JSON.parse(l))
@@ -313,7 +365,7 @@ async function main() {
   const conditions = opt.conditions.split(',').map(s => s.trim()).filter(Boolean);
   for (const c of conditions) if (!['tools', 'skills'].includes(c)) throw new Error(`Unknown condition ${c}`);
   const jobs = questions.flatMap(q => conditions.map(c => ({ q, c })));
-  console.log(`${jobs.length} runs (${questions.length} questions × ${conditions.join(', ')}), model ${opt.model}, results in ${out}`);
+  console.log(`${jobs.length} runs (${questions.length} questions × ${conditions.join(', ')}), model ${opt.model}, ${spend.budget > 0 ? `budget $${spend.budget}` : 'no budget cap'}, results in ${out}`);
 
   let done = 0;
   const graded = await pool(jobs, Number(opt.concurrency), async ({ q, c }) => {
@@ -321,17 +373,26 @@ async function main() {
     try {
       rec = await answer(client, mcp, ctx, q, c);
     } catch (e) {
+      // Errors every later request would repeat (sign-in, permissions, a
+      // malformed request) stop the whole run instead of failing each question.
+      if (e instanceof Anthropic.APIError && [400, 401, 403, 404].includes(e.status) && !spend.abort) {
+        spend.abort = `API error ${e.status}: ${e.message}`;
+      }
       rec = { id: q.id, condition: c, model: opt.model, answer: '', error: `${e.constructor?.name}: ${e.message}`, tool_calls: [], skills_loaded: [], usage: { input: 0, output: 0, cache_read: 0, cache_write: 0 }, stop_reason: 'error' };
     }
     appendFileSync(join(out, 'results.jsonl'), JSON.stringify(rec) + '\n');
     const g = await grade(client, q, rec).catch(e => ({ ...rec, pass: false, judge: { pass: false, reason: `grading failed: ${e.message}` } }));
-    console.log(`[${++done}/${jobs.length}] ${q.id} ${c}: ${g.pass ? 'pass' : 'FAIL'} (${rec.tool_calls.length} tool calls${rec.skills_loaded?.length ? `, skills ${rec.skills_loaded.join(', ')}` : ''})`);
+    console.log(`[${++done}/${jobs.length}] ${q.id} ${c}: ${g.skipped ? `not run (${rec.stop_reason})` : g.pass ? 'pass' : 'FAIL'} (${rec.tool_calls.length} tool calls${rec.skills_loaded?.length ? `, skills ${rec.skills_loaded.join(', ')}` : ''}) spent ~$${spend.dollars.toFixed(2)}`);
     return g;
   });
   await mcp.close();
   writeFileSync(join(out, 'graded.jsonl'), graded.map(g => JSON.stringify(g)).join('\n') + '\n');
   writeFileSync(join(out, 'summary.md'), summary(graded, questions));
   console.log(`\n${readFileSync(join(out, 'summary.md'), 'utf8')}`);
+  if (spend.abort) {
+    console.error(`Stopped early: ${spend.abort}`);
+    process.exitCode = 1;
+  }
 }
 
 main().catch(e => {

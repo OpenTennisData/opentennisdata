@@ -196,15 +196,27 @@ node eval/run.mjs --check
 
 checks the question set without calling the API (each reference answer must pass its
 own checks; `npm test` runs this too). `--dry-run` shows what each condition sends.
+`npm test` also drives the whole runner against a local stand-in for the API: the tool
+loop, skill loading, grading, the budget cap and the cost projection.
+
+The runs below call the Claude API and are billed to your Anthropic account: sign in
+with `ant auth login` or set `ANTHROPIC_API_KEY`.
+
+```bash
+npm run eval:trial
+```
+
+asks six questions (two facts, two traps, two analyses) in both conditions, stops
+starting calls at an estimated $5, and projects the cost of the full set.
 
 ```bash
 npm run eval
 ```
 
-runs all 82 answers and writes `eval/results/<time>/summary.md`. This calls the
-Claude API and is billed to your Anthropic account: sign in with `ant auth login` or
-set `ANTHROPIC_API_KEY`. `--only F01,G02`, `--conditions tools` and `--model` narrow a
-run; `--grade <results.jsonl>` re-grades saved answers.
+runs all 82 answers and writes `eval/results/<time>/summary.md`. `--budget` caps the
+estimated spend, grading included (default $25; `0` for no cap). `--only F01,G02`,
+`--conditions tools` and `--model` narrow a run; `--grade <results.jsonl>` re-grades
+saved answers. A sign-in or request error stops the run at the first failure.
 
 **Scores:** not run yet.
 
