@@ -40,7 +40,9 @@ Data:
 
 ## Code
 
-This file covers the data only. The code's license has not been chosen yet.
+This file covers the data only. The code, the skills and the documentation are licensed
+under the Apache License 2.0 (see `LICENSE` and `NOTICE`). That license grants no rights
+in the data.
 
 The source repositories have been unreachable since about September 2026. The default
 download is a public archive of them from June 2026.

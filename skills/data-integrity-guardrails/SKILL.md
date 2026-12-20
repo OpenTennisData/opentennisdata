@@ -1,6 +1,7 @@
 ---
 name: data-integrity-guardrails
 description: Rules for reporting tennis numbers from the Open Tennis Data MCP server (ATP and WTA since 1968) without misleading anyone. Use whenever you answer a tennis question with its tools (player_profile, head_to_head, surface_splits, elo, run_sql and the rest): before stating a record, a rate, a streak, a ranking count or a comparison across eras or tours. The other Open Tennis Data skills build on it.
+license: Apache-2.0. The references/ files quote figures from CC BY-NC-SA 4.0 data.
 ---
 
 # Data integrity guardrails

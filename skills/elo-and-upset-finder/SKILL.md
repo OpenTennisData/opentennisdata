@@ -1,6 +1,7 @@
 ---
 name: elo-and-upset-finder
 description: Find and rank tennis upsets and giant-killing runs in ATP and WTA history with the Open Tennis Data MCP server, by Elo forecast and by ranking gap, and split them by event level and by best of 3 vs best of 5. Use for "biggest upsets at Wimbledon", "who beat a No. 1 while ranked outside the top 100?", "best Cinderella runs at Slams", "are upsets rarer in best of 5?" and Elo-based questions about who was favoured.
+license: Apache-2.0
 ---
 
 # Elo and upset finder

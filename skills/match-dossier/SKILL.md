@@ -1,6 +1,7 @@
 ---
 name: match-dossier
 description: Build a pre-match scouting dossier for two ATP or two WTA players from the Open Tennis Data MCP server, covering form, surface splits for career and the last 52 weeks, serve and return, break points, head to head by surface and an Elo forecast, with small-sample warnings. Use when someone asks to preview, scout or break down a match-up, or asks "who wins X vs Y on clay?".
+license: Apache-2.0
 ---
 
 # Match dossier

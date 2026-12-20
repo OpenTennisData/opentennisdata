@@ -4,6 +4,8 @@ Checked against official ATP and WTA figures for the June 2026 snapshot of
 Jeff Sackmann's tennis_atp and tennis_wta. Matches agree for the modern era.
 Older totals can be off by one or two where the source's event list differs.
 
+Figures from Jeff Sackmann / Tennis Abstract data, CC BY-NC-SA 4.0.
+
 | Record | Open Tennis Data | Official | Why |
 |---|---|---|---|
 | Federer tour-level W-L, titles | 1251–275, 103 | 1251–275, 103 | agrees |

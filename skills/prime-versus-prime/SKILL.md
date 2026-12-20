@@ -1,6 +1,7 @@
 ---
 name: prime-versus-prime
 description: Compare two ATP players (or two WTA players) of different eras, each at their peak, with the Open Tennis Data MCP server. Covers the best 52-week Elo stretch overall and per surface, dominance over that era's top 10, hold and break against that era's tour average, and an estimated win chance per surface for best of 3 and best of 5, with what the numbers cannot see. Use for "Federer at his best vs Sinner at his best on grass", "prime Graf vs prime Serena", "greatest peak ever" and similar what-ifs.
+license: Apache-2.0
 ---
 
 # Prime versus prime

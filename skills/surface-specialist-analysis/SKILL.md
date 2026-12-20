@@ -1,6 +1,7 @@
 ---
 name: surface-specialist-analysis
 description: Judge whether an ATP or WTA player is a clay, grass, hard or carpet specialist, or find the specialists on a surface, with the Open Tennis Data MCP server. Measures each player against their own baseline and against the tour average on that surface, not by raw win rate. Use for "is X a clay-courter?", "best grass players since 2000", "who over-performs indoors?" and similar.
+license: Apache-2.0
 ---
 
 # Surface specialist analysis

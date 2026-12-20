@@ -188,7 +188,10 @@ test/          node:test suites
 and the derived tables keep that license: credit required, non-commercial use only,
 share alike. See [DATA_LICENSE.md](DATA_LICENSE.md).
 
-**Code:** license not yet chosen (MIT or Apache 2.0). Until then, all rights reserved.
+**Code, skills and docs:** [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE).
+The Apache license does not cover the data. The figures the guardrails skill quotes
+from the data (`skills/data-integrity-guardrails/references/`) are CC BY-NC-SA 4.0,
+like the data.
 
 Open Tennis Data is supported by Smashpoint. It is an
 independent project: nothing flows from it into the Smashpoint product, and the tools'

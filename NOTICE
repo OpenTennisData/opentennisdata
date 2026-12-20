@@ -1,0 +1,11 @@
+Open Tennis Data
+Copyright 2026 The Open Tennis Data Authors
+
+The code, the skills and the documentation in this repository are licensed
+under the Apache License, Version 2.0 (see LICENSE).
+
+The tennis data is not covered by the Apache License. It comes from
+Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta) and is licensed under
+CC BY-NC-SA 4.0, as are the tables derived from it (Elo ratings, forecast
+calibration, coverage) and the figures quoted from it in
+skills/data-integrity-guardrails/references/. See DATA_LICENSE.md.
