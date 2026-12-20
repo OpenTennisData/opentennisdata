@@ -1,0 +1,195 @@
+# Open Tennis Data
+
+A free kit for asking AI agents about professional tennis. It has three parts:
+
+1. **Data.** One ATP and WTA dataset from 1968: players, events, matches, rankings and
+   Elo ratings, with a table that measures how complete each column is.
+2. **Tools.** An MCP server with ten read-only tools that any MCP client can call.
+3. **Skills.** Five playbooks that teach an agent how to answer tennis questions
+   without misreading the data.
+
+> **Status: private preview.** This repository is not public, not published to npm and
+> not hosted. The public launch waits on Jeff Sackmann's okay for the data.
+
+## Quick start
+
+Needs Node 20 or later.
+
+```bash
+npm install
+```
+
+```bash
+npm run build
+```
+
+```bash
+node dist/cli.js sync
+```
+
+`sync` downloads the source CSVs (about 470 MB unpacked) and builds
+`~/.opentennisdata/tennis.duckdb` (about 120 MB), which takes a few seconds once the
+download is done. `node dist/cli.js info` shows what was built and where the data ends.
+Set `OPENTENNISDATA_HOME` to keep the data somewhere else.
+
+Then connect a client. Each snippet starts the server over stdio. Replace the path with
+your checkout. Once the package is published, `npx -y opentennisdata` replaces
+`node /path/to/opentennisdata/dist/cli.js`.
+
+**Claude Code**
+
+```bash
+claude mcp add opentennisdata -- node /path/to/opentennisdata/dist/cli.js
+```
+
+**Claude Desktop**: add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "opentennisdata": {
+      "command": "node",
+      "args": ["/path/to/opentennisdata/dist/cli.js"]
+    }
+  }
+}
+```
+
+**Cursor**: the same `mcpServers` block, in `~/.cursor/mcp.json` or the project's
+`.cursor/mcp.json`.
+
+**ChatGPT** connects to remote MCP servers only, over HTTPS. Use the hosted server
+once it is live (planned at `https://mcp.opentennisdata.com/mcp`), or run your own with
+`node dist/cli.js serve --http` behind HTTPS.
+
+**Skills.** Each folder in [`skills/`](skills) is an Agent Skill: a `SKILL.md` plus
+reference files. For Claude Code, copy the folders into `~/.claude/skills/` or the
+project's `.claude/skills/`. In the Claude apps, zip a folder and add it as a custom
+skill.
+
+## Ask it
+
+- *Federer at his best against Sinner at his best, on grass, best of five?* With
+  `prime-versus-prime`, the answer is an estimate of about 77% for Federer
+  (2006-07 against 2025-26), with each era's field, hold and break against the tour,
+  and what Elo cannot see.
+- *Scout Swiatek against Gauff on clay.* (`match-dossier`)
+- *Is Ruud a clay specialist, or just good?* (`surface-specialist-analysis`)
+- *Biggest upsets in Wimbledon history by Elo?* (`elo-and-upset-finder`)
+- *Djokovic against Nadal by surface. How many of their matches went the distance?*
+- *Who was WTA No. 1 on 1 January 1990, and for how long?*
+
+## The tools
+
+| Tool | What it answers |
+|---|---|
+| `search_players` | Find a player and their id (`atp:104925`). ATP and WTA ids overlap, so ids carry the tour. |
+| `player_profile` | Career W-L by surface, level and year, titles, ranking peaks, Elo peaks and best 52 weeks |
+| `head_to_head` | Every meeting, tallies by surface and level, finals, deciding sets, Elo forecast per match |
+| `player_matches` | A player's matches with filters (opponent, dates, surface, level, round, best-of, opponent rank), with stats on request |
+| `surface_splits` | Each surface against the player's own baseline and against the tour average, career or last 52 weeks |
+| `ranking_history` | A player's ranking over time, or the top N on a date |
+| `tournament_draw` | One edition's draw by round, with the event's past champions; editions linked across renames |
+| `elo` | Ratings on a date, peaks, best 52 weeks, Elo top N, and calibrated win chances between two players, Bo3 and Bo5 |
+| `data_coverage` | Where the data ends, which columns are filled for which years, the schema and code tables |
+| `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row and time limits |
+
+Every result carries `coverage_notes` when the answer rests on thin data (missing
+statistics, small samples, sparse ranking years) and the credit line for the data.
+
+## The skills
+
+| Skill | What it teaches |
+|---|---|
+| [`data-integrity-guardrails`](skills/data-integrity-guardrails/SKILL.md) | Empty is not zero, walkovers are not matches, retirements counted consistently, small samples, dates, separate tours; written from the measured coverage table |
+| [`match-dossier`](skills/match-dossier/SKILL.md) | A pre-match brief: form, surface splits career and last 52 weeks, serve and return, break points, head to head, Elo forecast |
+| [`surface-specialist-analysis`](skills/surface-specialist-analysis/SKILL.md) | Specialists measured against their own baseline and the tour, not by raw win rate |
+| [`elo-and-upset-finder`](skills/elo-and-upset-finder/SKILL.md) | Upsets by Elo forecast and by rank gap, giant-killing runs, splits by level and best-of |
+| [`prime-versus-prime`](skills/prime-versus-prime/SKILL.md) | Two players at their peaks, within one tour: Elo windows, dominance over each era, win chance by surface |
+
+## The data
+
+| Table | Rows | What it holds |
+|---|---|---|
+| `players` | 137k | Name, country, birth date, hand, height, career summary (15k have tour-level matches) |
+| `tournaments` | 19k | Editions with level, surface, draw size and a stable `event_id` across years and renames |
+| `matches` | 361k | Tour-level singles main draws since 1968: parsed score, sets, best-of, outcome (completed, retirement, walkover, default), serve and return counts where recorded |
+| `player_matches` | view | Every match from each player's side |
+| `rankings` | 5.6M | Weekly ATP lists from 1973, WTA from 1984; gaps kept as gaps |
+| `elo_ratings` | 713k | Overall and surface Elo per player per match, with a calibrated pre-match forecast ([method](docs/elo.md)) |
+| `elo_calibration` | 6 | The fitted forecast factors per tour and best-of |
+| `coverage` | 27k | The share of each column that is filled, by tour, year and level |
+
+How complete it is, measured: [coverage.md](skills/data-integrity-guardrails/references/coverage.md).
+Where it differs from official records: [known-differences.md](skills/data-integrity-guardrails/references/known-differences.md).
+
+Version 1 holds tour-level singles main draws only. `sync --scope all` adds
+Challengers, ITF and amateur-era matches, which are less tested.
+
+**How current it is.** Jeff Sackmann's `tennis_atp` and `tennis_wta` repositories have
+been unreachable since about September 2026. The default source is a public archive
+of them taken in June 2026, so the data ends at the 2026 French Open (matches dated
+2026-05-25, rankings 2026-06-08). `sync --source` accepts any URL, folder or tarball in
+the same layout.
+
+**Releases.** `node dist/cli.js release --out <dir> --previous <old manifest.json>`
+writes one Parquet file per table, the DuckDB file and a `manifest.json` with row counts,
+the build date and the upstream version. Releases are dated (`2026.12.20`). A build
+fails if keys are not unique or a match points to an unknown player or event. A release
+fails if a table lost rows, unless `--allow-shrink` is given.
+
+## Running a hosted server
+
+`node dist/cli.js serve --http --port 3030 --host 0.0.0.0` serves stateless
+Streamable HTTP at `/mcp` and a health check at `/health`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OPENTENNISDATA_RATE_LIMIT` | 60 | Requests per minute per caller |
+| `OPENTENNISDATA_TRUST_PROXY` | off | `1` to take the caller from `X-Forwarded-For` behind a proxy |
+| `OPENTENNISDATA_HOSTED_SQL` | on | `off` removes `run_sql` |
+| `OPENTENNISDATA_SQL_ROWS` | 500 | Row cap for `run_sql` |
+| `OPENTENNISDATA_SQL_TIMEOUT_MS` | 5000 | Time limit for `run_sql` |
+
+The database opens read-only, with external file and network access off, community
+extensions off, a 1 GB memory cap and the configuration locked. `run_sql` accepts one
+SELECT statement.
+
+## Development
+
+```bash
+npm test
+```
+
+The tests build the code, run unit tests, then check the ten tools against known
+records: Federer 1251–275 with 103 titles, Djokovic–Nadal 31–29, Serena Williams 73
+titles, events linked across renames, `run_sql` refusing writes, files and URLs. They
+also check that forecasts are calibrated. The data tests are skipped when no database
+is present.
+
+```
+src/
+  build.ts     CSV → DuckDB pipeline, integrity checks, release export
+  events.ts    links tournament editions into events across years and renames
+  elo.ts       Elo ratings and forecast calibration
+  tennis.ts    queries behind the tools
+  server.ts    the MCP server and its ten tools
+  stdio.ts, http.ts, cli.ts
+skills/        the five Agent Skills
+test/          node:test suites
+```
+
+## Credits and licenses
+
+**Data:** Jeff Sackmann / Tennis Abstract
+([tennis_atp](https://github.com/JeffSackmann/tennis_atp),
+[tennis_wta](https://github.com/JeffSackmann/tennis_wta)), licensed
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The data files
+and the derived tables keep that license: credit required, non-commercial use only,
+share alike. See [DATA_LICENSE.md](DATA_LICENSE.md).
+
+**Code:** license not yet chosen (MIT or Apache 2.0). Until then, all rights reserved.
+
+Open Tennis Data is supported by Smashpoint. It is an
+independent project: nothing flows from it into the Smashpoint product, and the tools'
+answers carry no sponsor content.

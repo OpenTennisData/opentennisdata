@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.env
+*.env.local
+# Tennis data is never committed: it is CC BY-NC-SA and users sync their own copy.
+data/
+*.duckdb
+*.duckdb.wal
+.DS_Store

@@ -1,0 +1,36 @@
+# Where the data differs from official records
+
+Checked against official ATP and WTA figures for the June 2026 snapshot of
+Jeff Sackmann's tennis_atp and tennis_wta. Matches agree for the modern era.
+Older totals can be off by one or two where the source's event list differs.
+
+| Record | Open Tennis Data | Official | Why |
+|---|---|---|---|
+| Federer tour-level W-L, titles | 1251–275, 103 | 1251–275, 103 | agrees |
+| Djokovic titles, Slams | 101, 24 | 101, 24 | agrees (ATP Finals 2014 won by walkover counts) |
+| Nadal titles | 92 | 92 | agrees |
+| Murray titles | 46 | 46 | agrees |
+| Serena Williams titles, Slams | 73, 23 | 73, 23 | agrees |
+| Djokovic–Nadal head to head | 31–29 | 31–29 | agrees |
+| Federer–Nadal head to head | 16–24 | 16–24 | agrees |
+| Lendl titles | 95 | 94 | an event the ATP does not count |
+| Graf titles | 108 | 107 | an event the WTA does not count |
+| Weeks at No. 1 (Djokovic, Federer, Borg) | 377, 307, 94 ranking lists | 428, 310, 109 weeks | the source skips some weekly lists; see rule 8 |
+
+## How the source files some events
+
+- **Year-end finals.** The ATP Masters (1970–89) and the 2023 ATP Finals, and the WTA
+  championships up to 1999, carry ordinary level codes in the source. Open Tennis Data
+  files them under `tour_finals`, as titles at the finals.
+- **Olympics.** The ATP files Olympic singles as ordinary tour events until 2021. Open
+  Tennis Data files them as `olympics`. Gold medals count as titles, as the ATP counts
+  them (Murray 2, Nadal 1, Djokovic 1).
+- **WTA levels before 2000** are mostly the generic `W`, so a 1990s Tier I event shows
+  as `tour`, not `masters`. Compare WTA "1000-level" records from 2000 on only.
+- **Team events** (Davis Cup, BJK Cup, ATP Cup, United Cup, Laver Cup) count in W-L and
+  Elo but never as titles.
+- **Events across years.** `event_id` links the editions of one event through code
+  changes and renames: Indian Wells from Tucson 1974, Miami from Delray Beach 1985,
+  the ATP and WTA Finals under all their names. Two events that share a city name stay
+  apart when they ran in the same season.
+- **A handful of source rows** with the same player on both sides were dropped.

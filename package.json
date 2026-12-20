@@ -1,0 +1,46 @@
+{
+  "name": "opentennisdata",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP server and agent skills for professional tennis data: ATP and WTA matches, players, rankings and head-to-heads, queried locally with DuckDB.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "bin": {
+    "opentennisdata": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "DATA_LICENSE.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "sync": "node dist/cli.js sync",
+    "start": "node dist/cli.js serve",
+    "test": "npm run build && node --test 'test/**/*.test.mjs'"
+  },
+  "keywords": [
+    "tennis",
+    "atp",
+    "wta",
+    "mcp",
+    "model-context-protocol",
+    "agent-skills",
+    "duckdb",
+    "sports-data"
+  ],
+  "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0"
+  }
+}
