@@ -132,7 +132,7 @@ function copyDataFiles(dir: string, dest: string): number {
 export async function sync(opts: SyncOptions = {}) {
   const log = opts.log ?? (line => process.stderr.write(line + '\n'));
   const home = opts.home ?? dataHome();
-  const source = opts.source ?? process.env['OPENTENNISDATA_SOURCE'] ?? DEFAULT_SOURCE;
+  const source = opts.source || process.env['OPENTENNISDATA_SOURCE'] || DEFAULT_SOURCE;
   const incoming = join(home, 'csv.incoming');
   rmSync(incoming, { recursive: true, force: true });
   mkdirSync(incoming, { recursive: true });

@@ -1,0 +1,137 @@
+# Rebuilds the data from the source, runs every check, and publishes a dated
+# release, but only when something changed since the last release: the input
+# files (manifest inputs_sha256) or the code that builds the tables.
+#
+# The weekly schedule is off until it is switched on: uncomment `schedule`.
+# The default source is a June 2026 archive (the upstream repositories went
+# offline in September 2026), so until a live source returns, a weekly run
+# finds nothing new.
+
+name: Data refresh
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Source (GitHub repository URL, .tar.gz URL); empty for the default
+        required: false
+        default: ''
+      force:
+        description: Publish even if nothing changed
+        type: boolean
+        default: false
+      allow_shrink:
+        description: Publish even if a table lost rows (after finding out why)
+        type: boolean
+        default: false
+  # schedule:
+  #   - cron: '17 6 * * 1'   # Mondays 06:17 UTC
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+
+env:
+  OPENTENNISDATA_HOME: ${{ github.workspace }}/.otd
+  # Files whose changes alter the built tables.
+  BUILD_CODE: src/build.ts src/elo.ts src/events.ts src/sync.ts
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Sync and build
+        env:
+          OPENTENNISDATA_SOURCE: ${{ inputs.source }}
+        run: |
+          npm run build
+          node dist/cli.js sync
+          node dist/cli.js info
+
+      - name: Test against the new database
+        run: npm test
+
+      - name: Compare with the last release
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          mkdir -p prev
+          prev_tag=$(gh release list --limit 50 --json tagName,isDraft \
+            --jq '[.[] | select(.isDraft | not) | .tagName | select(startswith("data-"))][0] // ""')
+          echo "prev_tag=$prev_tag" >> "$GITHUB_OUTPUT"
+          release=false
+          reason=
+          if [ -z "$prev_tag" ]; then
+            release=true; reason="first release"
+          else
+            gh release download "$prev_tag" --pattern manifest.json --dir prev
+            before=$(node -p "require('./prev/manifest.json').inputs_sha256 ?? ''")
+            after=$(node dist/cli.js info | awk '$1 == "inputs_sha256" { print $2 }')
+            if [ "$before" != "$after" ]; then
+              release=true; reason="source files changed"
+            elif ! git diff --quiet "$prev_tag" HEAD -- $BUILD_CODE; then
+              release=true; reason="build code changed"
+            elif [ "$FORCE" = "true" ]; then
+              release=true; reason="forced"
+            fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          echo "Release: $release ${reason:+($reason)}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Export the release files
+        if: steps.compare.outputs.release == 'true'
+        env:
+          ALLOW_SHRINK: ${{ inputs.allow_shrink }}
+        run: |
+          rm -rf release
+          args="--out release"
+          [ -f prev/manifest.json ] && args="$args --previous prev/manifest.json"
+          [ "$ALLOW_SHRINK" = "true" ] && args="$args --allow-shrink"
+          node dist/cli.js release $args
+
+      - name: Publish
+        if: steps.compare.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REASON: ${{ steps.compare.outputs.reason }}
+        run: |
+          version=$(node -p "require('./release/manifest.json').version")
+          tag="data-$version"
+          if gh release view "$tag" >/dev/null 2>&1; then tag="$tag.$GITHUB_RUN_NUMBER"; fi
+          node -e '
+            const m = require("./release/manifest.json");
+            const rows = typeof m.row_counts === "string" ? JSON.parse(m.row_counts) : m.row_counts;
+            const lines = [
+              `Data release ${m.version} (${process.env.REASON}).`,
+              "",
+              `Scope: ${m.scope}. Source: ${m.source} (synced ${m.synced_at.slice(0, 10)}).`,
+              `Last ATP match ${m.atp_last_match ?? "-"}, last WTA match ${m.wta_last_match ?? "-"}; last rankings ATP ${m.atp_last_ranking ?? "-"}, WTA ${m.wta_last_ranking ?? "-"}.`,
+              "",
+              "| Table | Rows |", "|---|---:|",
+              ...Object.entries(rows).map(([t, n]) => `| ${t} | ${n.toLocaleString("en")} |`),
+              "",
+              m.attribution,
+              `License: ${m.license}. Non-commercial use only; keep the credit and share alike. See DATA_LICENSE.md.`,
+            ];
+            require("fs").writeFileSync("notes.md", lines.join("\n") + "\n");
+          '
+          gh release create "$tag" release/* --title "Data $version" --notes-file notes.md --target "$GITHUB_SHA"
+          echo "Published $tag" >> "$GITHUB_STEP_SUMMARY"

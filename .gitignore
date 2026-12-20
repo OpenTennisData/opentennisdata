@@ -7,3 +7,7 @@ data/
 *.duckdb
 *.duckdb.wal
 .DS_Store
+
+# Eval runs (answers and transcripts); commit a summary by hand if wanted.
+eval/results/
+release/

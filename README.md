@@ -138,6 +138,13 @@ the build date and the upstream version. Releases are dated (`2026.12.20`). A bu
 fails if keys are not unique or a match points to an unknown player or event. A release
 fails if a table lost rows, unless `--allow-shrink` is given.
 
+The **Data refresh** workflow (`.github/workflows/refresh.yml`) syncs, builds, runs the
+full test suite against the new database and publishes a GitHub release only when
+something changed since the last one: the source files (the manifest's
+`inputs_sha256`) or the code that builds the tables. It runs by hand for now; its
+weekly schedule is written in and commented out. While the source stays frozen, a
+weekly run would find nothing new.
+
 ## Running a hosted server
 
 `node dist/cli.js serve --http --port 3030 --host 0.0.0.0` serves stateless
@@ -154,6 +161,60 @@ Streamable HTTP at `/mcp` and a health check at `/health`.
 The database opens read-only, with external file and network access off, community
 extensions off, a 1 GB memory cap and the configuration locked. `run_sql` accepts one
 SELECT statement.
+
+The [`Dockerfile`](Dockerfile) builds an image with the database baked in, serving on
+port 8080 as a non-root user, with a health check:
+
+```bash
+docker build -t opentennisdata .
+```
+
+That downloads the source and builds the database inside the image. To use a database
+you already built, point the `data` stage at a folder holding `tennis.duckdb` (such as
+the output of `release --out release`):
+
+```bash
+docker build -t opentennisdata --build-context data=./release .
+```
+
+The image holds CC BY-NC-SA data, so whoever runs it keeps the credit and the license,
+and may not run it commercially.
+
+## The question set
+
+[`eval/questions.mjs`](eval/questions.mjs) holds 41 questions with answers checked
+against the database: 20 facts, 10 traps (statistics that were never recorded,
+cross-tour comparisons, list counts against official week counts) and 11 analyses
+that the skills cover. [`eval/run.mjs`](eval/run.mjs) asks each question twice on the
+Claude API, once with the ten tools alone and once with the tools and the skills, and
+grades each answer by pattern checks and, for traps and analyses, a grader model
+against a rubric.
+
+```bash
+node eval/run.mjs --check
+```
+
+checks the question set without calling the API (each reference answer must pass its
+own checks; `npm test` runs this too). `--dry-run` shows what each condition sends.
+
+```bash
+npm run eval
+```
+
+runs all 82 answers and writes `eval/results/<time>/summary.md`. This calls the
+Claude API and is billed to your Anthropic account: sign in with `ant auth login` or
+set `ANTHROPIC_API_KEY`. `--only F01,G02`, `--conditions tools` and `--model` narrow a
+run; `--grade <results.jsonl>` re-grades saved answers.
+
+**Scores:** not run yet.
+
+## The landing page
+
+[`site/`](site) is the static page for opentennisdata.com: what the kit is, the client
+set-up, the tools, skills and data, the credit and the license, with the sponsor line
+in the footer. It makes no third-party requests (the Archivo font is self-hosted, SIL
+OFL 1.1). It is not deployed, and its set-up snippets assume the npm package and the
+hosted server are live.
 
 ## Development
 
@@ -177,6 +238,8 @@ src/
   stdio.ts, http.ts, cli.ts
 skills/        the five Agent Skills
 test/          node:test suites
+eval/          the question set and its runner
+site/          the landing page
 ```
 
 ## Credits and licenses

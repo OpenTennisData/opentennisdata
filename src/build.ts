@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { join, relative } from 'node:path';
 import { DuckDBConnection, DuckDBInstance } from '@duckdb/node-api';
 import { ELO_PARAMS, buildElo, calibrateElo } from './elo.js';
 import { type Edition, linkEvents } from './events.js';
@@ -168,6 +169,13 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
   }
   const have = TOURS.filter(t => files[t].matches.length && files[t].players.length);
   if (!have.length) throw new Error(`No ATP or WTA match and player CSVs under ${csvRoot}.`);
+  // Fingerprint of every input file (name and bytes): the weekly refresh
+  // publishes a release only when this changes.
+  const hash = createHash('sha256');
+  for (const f of TOURS.flatMap(t => [...files[t].matches, ...files[t].rankings, ...files[t].players]).sort()) {
+    hash.update(relative(csvRoot, f)).update('\0').update(readFileSync(f)).update('\0');
+  }
+  const inputsSha256 = hash.digest('hex');
 
   const tmp = `${outPath}.building`;
   rmSync(tmp, { force: true });
@@ -424,6 +432,7 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
     log('  integrity checks passed');
 
     const meta = await manifestOf(c, info, scope);
+    meta['inputs_sha256'] = inputsSha256;
     if (warnings.length) meta['warnings'] = JSON.stringify(warnings);
     await c.run(`CREATE TABLE dataset_info (key VARCHAR PRIMARY KEY, value VARCHAR)`);
     for (const [k, v] of Object.entries(meta)) {

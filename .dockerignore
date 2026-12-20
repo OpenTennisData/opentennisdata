@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+dist
+data
+release
+eval
+test
+docs
+site
+*.duckdb
+*.duckdb.wal
+*.env
+*.env.local
+.DS_Store
