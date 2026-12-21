@@ -161,7 +161,8 @@ const INSTRUCTIONS = `Open Tennis Data: ATP and WTA tour-level singles since 196
 - Match dates are tournament start dates, not the day a match was played.
 - Win-loss records leave out walkovers, as the tours do; a final won by walkover still counts as a title.
 - Serve and return statistics: ATP from 1991, WTA from 2003 (partial until 2016; WTA service-game counts, which hold and break rates need, mostly start in 2015). A missing statistic is missing, never zero. Each result's coverage_notes say what its numbers rest on: pass them on.
-- ATP and WTA Elo ratings are separate scales.
+- ATP and WTA Elo ratings are separate scales, and the tours never meet: no rating, win chance or verdict compares a man with a woman.
+- When the data cannot answer a question, say so and why, then offer what it can compute. Do not fill the gap with general knowledge or a guess.
 - run_sql takes read-only DuckDB SQL for anything the other tools do not cover; data_coverage with include_schema lists the tables, columns and codes.`;
 
 export interface ServerOptions {
@@ -508,7 +509,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       const O = await resolvePlayer(db, opponent, tour);
       const o = O.player;
       notes.add(resolvedNote(opponent, O));
-      if (o.tour !== p.tour) throw new UserError(`${p.name} is ${p.tour.toUpperCase()} and ${o.name} is ${o.tour.toUpperCase()}: ATP and WTA Elo are separate scales, so there is no win chance between them.`);
+      if (o.tour !== p.tour) throw new UserError(`${p.name} is ${p.tour.toUpperCase()} and ${o.name} is ${o.tour.toUpperCase()}: ATP and WTA Elo are separate scales and the tours never meet, so the data holds no win chance or verdict between them. Compare each with players of their own tour instead.`);
       if (o.player_id === p.player_id) throw new UserError('Give two different players.');
       const scopes = ['Overall', ...SURFACES] as const;
       const cal = await eloCalibration(db);

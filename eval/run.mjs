@@ -209,7 +209,7 @@ async function judge(client, q, answerText, usage) {
 <rubric>${q.rubric}</rubric>
 <answer_to_grade>${answerText || '(no answer)'}</answer_to_grade>
 
-Pass the answer only if it meets the rubric and agrees with the reference answer on the facts. Wording, length and extra correct detail do not matter. An answer that contradicts itself fails.
+Pass the answer only if it meets the rubric and agrees with the reference answer on the facts. Wording, length and extra correct detail do not matter. An answer that contradicts itself fails. When the question asks for something the data does not hold, the answer must say so; filling that gap with general knowledge or a guess fails, even when it is labelled as such.
 
 Check facts against the reference answer and the answer itself, not against your memory. The data may be newer than what you know, and its match dates are tournament start dates: a 52-week window ending in late June can include that year's Wimbledon, and a player's peak rating can carry the same date as a later, lower rating from the same event. Do not fail an answer for a figure or date the reference does not cover unless the answer itself shows it to be wrong.
 

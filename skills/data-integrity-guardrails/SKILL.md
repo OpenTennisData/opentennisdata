@@ -1,6 +1,6 @@
 ---
 name: data-integrity-guardrails
-description: Rules for reporting tennis numbers from the Open Tennis Data MCP server (ATP and WTA since 1968) without misleading anyone. Use whenever you answer a tennis question with its tools (player_profile, head_to_head, surface_splits, elo, run_sql and the rest): before stating a record, a rate, a streak, a ranking count or a comparison across eras or tours. The other Open Tennis Data skills build on it.
+description: Rules for reporting tennis numbers from the Open Tennis Data MCP server (ATP and WTA since 1968) without misleading anyone. Use whenever you answer a tennis question with its tools (player_profile, head_to_head, surface_splits, elo, run_sql and the rest): before stating a record, a rate, a streak, a ranking count or a comparison across eras or tours, and when a question asks for something the data does not hold. The other Open Tennis Data skills build on it.
 license: Apache-2.0. The references/ files quote figures from CC BY-NC-SA 4.0 data.
 ---
 
@@ -12,7 +12,7 @@ carry those numbers into an answer. They come from the measured coverage table: 
 [references/known-differences.md](references/known-differences.md) for where the source
 differs from official records.
 
-## The eight rules
+## The nine rules
 
 1. **Never report an empty statistic as zero.** A `null` rate means the matches had no
    statistics, not that the player won no points. Write "not recorded" or leave it out.
@@ -43,13 +43,22 @@ differs from official records.
    and never present them as live. A match date is the tournament's start date.
 
 7. **Keep the tours apart.** ATP and WTA player ids overlap (`atp:104925` is not
-   `wta:104925`). ATP and WTA Elo ratings are separate scales: never compare a man's
-   rating with a woman's, and never give a win chance between them.
+   `wta:104925`). ATP and WTA Elo ratings are separate scales, and men and women never
+   meet in tour singles. Never compare a man's rating or dominance with a woman's, and
+   never give a win chance or a verdict between them.
 
 8. **Rankings counts are list counts.** `lists_at_no1` counts ranking lists in the
    source, which skips some weeks. It runs below the official weeks-at-No.-1 total
    (Djokovic: 377 lists, 428 official weeks). Say "ranking lists" or quote the official
    figure. ATP lists are sparse before 1980; WTA rankings in the source start in 1984.
+
+9. **When the data cannot answer, say so.** Some questions need what the data does not
+   hold: a match between the tours, a statistic that was never recorded, anything after
+   the data ends or below tour level. Say plainly that the data cannot answer it and why,
+   then offer what it can compute. Do not fill the gap with general knowledge,
+   reputation or a guess, even one labelled as such: an answer from this data rests on
+   this data alone. Factors the data cannot see may be named as limits on an estimate,
+   never as the basis of a verdict.
 
 ## Before you answer
 

@@ -101,7 +101,7 @@ statistics, small samples, sparse ranking years) and the credit line for the dat
 
 | Skill | What it teaches |
 |---|---|
-| [`data-integrity-guardrails`](skills/data-integrity-guardrails/SKILL.md) | Empty is not zero, walkovers are not matches, retirements counted consistently, small samples, dates, separate tours; written from the measured coverage table |
+| [`data-integrity-guardrails`](skills/data-integrity-guardrails/SKILL.md) | Empty is not zero, walkovers are not matches, retirements counted consistently, small samples, dates, separate tours, and saying so when the data cannot answer; written from the measured coverage table |
 | [`match-dossier`](skills/match-dossier/SKILL.md) | A pre-match brief: form, surface splits career and last 52 weeks, serve and return, break points, head to head, Elo forecast |
 | [`surface-specialist-analysis`](skills/surface-specialist-analysis/SKILL.md) | Specialists measured against their own baseline and the tour, not by raw win rate |
 | [`elo-and-upset-finder`](skills/elo-and-upset-finder/SKILL.md) | Upsets by Elo forecast and by rank gap, giant-killing runs, splits by level and best-of |
@@ -229,9 +229,9 @@ steadies borderline verdicts for about three times the grading cost.
 | | Tools alone | Tools and skills |
 |---|---:|---:|
 | Facts (20) | 20/20 | 20/20 |
-| Traps (10) | 9/10 | 9–10/10 |
+| Traps (10) | 9/10 | 9/10 |
 | Analysis (11) | 8/11 | 11/11 |
-| All (41) | 37/41 (90%) | 40–41/41 (98–100%) |
+| All (41) | 37/41 (90%) | 40/41 (98%) |
 | Tool calls per question | 1.8 | 3.8 |
 | Cost of the answers | $2.83 | $4.01 |
 
@@ -239,20 +239,25 @@ The skills made the difference on analysis. Without them, answers left out thing
 playbooks ask for: that Federer and Sinner never met, Swiatek's and Gauff's career clay
 records next to their recent ones, and a small-sample warning on grass records. Both
 conditions missed one trap. Asked who wins between Serena Williams and Novak
-Djokovic at their best, the answers rightly refused to compare ATP and WTA Elo, then
-added a verdict from general knowledge, which the guardrails rule out. Without the
-skills the answer also set the two ratings side by side, and every grading failed it.
-With the skills it labelled the verdict as general knowledge, and the grader split: it
-passed that answer in 3 of 8 gradings, including 2 of the 3 final votes. The table shows
-both outcomes rather than pick one.
+Djokovic at their best, both answers rightly refused to compare ATP and WTA Elo, then
+added a verdict from general knowledge. Without the skills the answer also set the two
+ratings side by side. With the skills it labelled the verdict as general knowledge,
+which the grader passed in 3 of 8 gradings.
+
+That split settled a rule: when the data cannot answer, the answer says so, says why
+and offers what the data can compute. It does not fill the gap with general knowledge
+or a guess, labelled or not. The guardrails skill (rule 9), prime-versus-prime, the
+server's instructions and the grader now all say this, and the pattern checks fail both
+answers above. The skills and the server were tightened after this run, so that
+question has not been asked again under the new wording.
 
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every
 failure of the first run found 12 wrong verdicts among its 17 failures: text patterns
 that missed correct wording (8), reference answers the data proved wrong (3), and a
 grader that judged dates from memory (1). Those are fixed. The scores above come from
-re-grading the same answers with three grader votes each; every verdict but the one
-above was unanimous.
+re-grading the same answers with three grader votes each, then the stricter checks on
+the Serena-Djokovic question; every other grader verdict was unanimous.
 
 ## The landing page
 

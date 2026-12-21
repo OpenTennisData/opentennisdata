@@ -11,8 +11,11 @@ each player dominated their own era. It is not a measurement of who was better i
 absolute sense. Say so. Follow
 [data-integrity-guardrails](../data-integrity-guardrails/SKILL.md) throughout.
 
-**Within one tour only.** ATP and WTA Elo are separate scales. If asked to compare a man
-with a woman, explain that and offer two same-tour comparisons instead.
+**Within one tour only.** ATP and WTA Elo are separate scales, and men and women never
+meet in tour singles, so the data cannot say who would win between a man and a woman.
+If asked, say that and why. Give no verdict, not even one from general knowledge, and do
+not rank one player's dominance over their tour above the other's. Offer two same-tour
+comparisons instead.
 
 ## Five steps
 
