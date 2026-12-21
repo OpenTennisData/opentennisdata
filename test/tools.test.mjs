@@ -75,6 +75,24 @@ test('head to head: Djokovic-Nadal 31-29, Federer-Nadal 16-24, Serena-Venus 19-1
   assert.ok(sv.data.walkovers >= 1, 'walkovers are listed apart');
 });
 
+test('match lists total deciding sets and name each event by its season', { skip }, async () => {
+  // Gauff on clay in 2026: 10-4, eight of the 14 to a deciding set (4-4).
+  const g = await call('player_matches', { player: 'Gauff', surface: 'Clay', year: 2026, limit: 3 });
+  assert.equal(g.data.wins, 10);
+  assert.equal(g.data.losses, 4);
+  assert.deepEqual(g.data.deciding_sets, { won: 4, lost: 4 });
+  assert.match(g.text, /10–4; deciding sets 4–4/);
+  // The United Cup final dated 2024-12-27 is the 2025 edition.
+  const h = await call('head_to_head', { player_a: 'Swiatek', player_b: 'Gauff' });
+  const uc = h.data.matches.find(m => m.date === '2024-12-27');
+  assert.equal(uc.season, 2025);
+  assert.match(h.text, /2024-12-27 \(2025 season\) United Cup F/);
+  assert.ok(h.data.coverage_notes.some(n => /United Cup dated 2024-12-27 is the 2025 edition/.test(n)));
+  const madrid = h.data.matches.find(m => m.date === '2025-04-22');
+  assert.equal(madrid.season, 2025);
+  assert.doesNotMatch(h.text, /2025-04-22 \(/, 'no season tag when it matches the date');
+});
+
 test('ATP and WTA ids overlap: ids carry the tour, bare numbers are refused', { skip }, async () => {
   const sql = await call('run_sql', { sql: `SELECT a.player_id AS atp, w.player_id AS wta, a.name AS atp_name, w.name AS wta_name
     FROM players a JOIN players w ON a.source_id = w.source_id AND a.tour = 'atp' AND w.tour = 'wta' WHERE a.matches > 0 AND w.matches > 0 LIMIT 1` });

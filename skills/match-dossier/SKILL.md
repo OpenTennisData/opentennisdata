@@ -33,7 +33,8 @@ Run these calls; they are independent, so run them together where you can.
    (`since` 12 months before the data's end). Add `opponent_rank_max: 10` for record
    against the top 10. Use `include_stats: true` only if you need the match-level
    numbers. For a record over a stretch (this season on the surface, say), call it again
-   with `surface` and `since` and quote its totals; never count a paged list by hand.
+   with `surface` and `since` and quote its totals (W-L and deciding sets); never count a
+   paged list by hand.
 
 ## Write
 

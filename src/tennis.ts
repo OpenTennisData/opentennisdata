@@ -247,7 +247,7 @@ const diff = (a: unknown, b: unknown) => (a === null || a === undefined || b ===
 
 // ── Matches ─────────────────────────────────────────────────────────────────
 
-const PLAYER_MATCH_COLS = `pm.match_id, pm.tournament_id, pm.event_id, pm.tourney_date AS date, pm.tourney_name AS tournament,
+const PLAYER_MATCH_COLS = `pm.match_id, pm.tournament_id, pm.event_id, pm.tourney_date AS date, pm.year AS season, pm.tourney_name AS tournament,
   pm.category, pm.surface, pm.round, pm.best_of, pm.outcome, pm.won, pm.player_score AS score, pm.minutes,
   pm.player_rank, pm.player_seed, pm.player_entry,
   pm.opponent_id, pm.opponent_name, pm.opponent_rank, pm.opponent_seed, pm.opponent_entry, pm.opponent_ioc AS opponent_country,
@@ -271,13 +271,16 @@ export async function playerMatches(db: TennisDb, pid: string, opts: {
            count(*) FILTER (WHERE pm.outcome <> 'walkover' AND NOT pm.won) OVER () AS total_losses,
            count(*) FILTER (WHERE pm.outcome = 'walkover') OVER () AS total_walkovers,
            count(*) FILTER (WHERE pm.has_stats) OVER () AS total_with_stats,
+           count(*) FILTER (WHERE pm.outcome <> 'walkover' AND pm.deciding_set AND pm.won) OVER () AS total_deciding_won,
+           count(*) FILTER (WHERE pm.outcome <> 'walkover' AND pm.deciding_set AND NOT pm.won) OVER () AS total_deciding_lost,
            min(pm.tourney_date) OVER () AS first_date, max(pm.tourney_date) OVER () AS last_date
     FROM (SELECT * FROM player_matches WHERE ${where.join(' AND ')}) pm
     LEFT JOIN elo_ratings e ON e.match_id = pm.match_id AND e.player_id = pm.player_id
     ORDER BY ${order} LIMIT $limit OFFSET $offset`, { ...params, limit: opts.limit, offset: opts.offset });
   const t = rows[0] ?? {};
   const strip = (r: Row) => {
-    const { total: _a, total_wins: _b, total_losses: _c, total_walkovers: _d, total_with_stats: _e, first_date: _f, last_date: _g, ...rest } = r;
+    const { total: _a, total_wins: _b, total_losses: _c, total_walkovers: _d, total_with_stats: _e, first_date: _f, last_date: _g,
+      total_deciding_won: _h, total_deciding_lost: _i, ...rest } = r;
     return rest;
   };
   return {
@@ -286,6 +289,9 @@ export async function playerMatches(db: TennisDb, pid: string, opts: {
     losses: num(t['total_losses']) ?? 0,
     walkovers: num(t['total_walkovers']) ?? 0,
     with_stats: num(t['total_with_stats']) ?? 0,
+    // Matches that went to a final set (third of three, fifth of five),
+    // walkovers left out: count them from here, never from a paged list.
+    deciding_sets: { won: num(t['total_deciding_won']) ?? 0, lost: num(t['total_deciding_lost']) ?? 0 },
     first_date: (t['first_date'] as string | undefined) ?? null,
     last_date: (t['last_date'] as string | undefined) ?? null,
     matches: rows.map(strip),

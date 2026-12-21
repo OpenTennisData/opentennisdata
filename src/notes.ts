@@ -60,6 +60,15 @@ export class Notes {
     return this;
   }
 
+  /** The source files some events under a season other than their start
+   *  date's year (late-December starts open the next season; a few January
+   *  starts close the last one): say so, with an example from these matches. */
+  seasons(matches: { date?: unknown; season?: unknown; tournament?: unknown }[]) {
+    const m = matches.find(x => x.season != null && x.date != null && Number(x.season) !== Number(String(x.date).slice(0, 4)));
+    if (m) this.add(`Match dates are tournament start dates, and some events belong to a season other than their start date's year: ${m.tournament} dated ${m.date} is the ${m.season} edition. Name such a match by its season (the season field), not its start date's year.`);
+    return this;
+  }
+
   walkovers(n: number) {
     if (n > 0) this.add(`${n} walkover${n === 1 ? '' : 's'} listed but not counted in W-L, as the tours do.`);
     return this;

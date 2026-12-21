@@ -79,7 +79,8 @@ function playerMatchLine(m: Row): string {
   const res = `${m['won'] ? 'W' : 'L'}${wo ? ' (walkover)' : ''}`;
   const score = wo ? '' : ` ${m['score'] ?? ''}`;
   const prob = m['elo_win_prob'] !== null && m['elo_win_prob'] !== undefined ? `, Elo chance ${Math.round(Number(m['elo_win_prob']) * 100)}%` : '';
-  return `${m['date']} ${m['tournament']} ${m['round']} (${m['surface'] ?? '?'}): ${res}${score} vs ${m['opponent_name']}${rank(m['opponent_rank'])} [${m['opponent_id']}]${prob}`;
+  const season = m['season'] != null && Number(m['season']) !== yearOf(m['date']) ? ` (${m['season']} season)` : '';
+  return `${m['date']}${season} ${m['tournament']} ${m['round']} (${m['surface'] ?? '?'}): ${res}${score} vs ${m['opponent_name']}${rank(m['opponent_rank'])} [${m['opponent_id']}]${prob}`;
 }
 
 const seedOf = (seed: unknown, entry: unknown) => (seed ? ` [${seed}]` : entry ? ` (${entry})` : '');
@@ -158,12 +159,12 @@ const INSTRUCTIONS = `Open Tennis Data: ATP and WTA tour-level singles since 196
 
 - The data stops at a fixed date (data_coverage says which). Say "as of <that date>" for rankings, form and records; never present it as live.
 - Player ids carry their tour ('atp:104925', 'wta:216347'): ATP and WTA ids overlap. Tools take a name or an id; a name that fits several players is refused with the candidates.
-- Match dates are tournament start dates, not the day a match was played.
+- Match dates are tournament start dates, not the day a match was played. Some events belong to a season other than their start date's year (most often a late-December start opening the next season): name an event by its season (each match's season field; the United Cup dated 2024-12-27 is the 2025 edition).
 - Win-loss records leave out walkovers, as the tours do; a final won by walkover still counts as a title.
 - Serve and return statistics: ATP from 1991, WTA from 2003 (partial until 2016; WTA service-game counts, which hold and break rates need, mostly start in 2015). A missing statistic is missing, never zero. Each result's coverage_notes say what its numbers rest on: pass them on.
 - ATP and WTA Elo ratings are separate scales, and the tours never meet: no rating, dominance measure, win chance or verdict compares a man with a woman.
 - When the data cannot answer a question, say so and why, then offer what it can compute. Do not fill the gap with general knowledge or a guess.
-- Take records and counts from a tool's totals or a SQL count, not by counting listed matches (lists are paged), and check that the parts you quote add up to the totals you quote.
+- Take records and counts from a tool's totals or a SQL count, not by counting listed matches (lists are paged; player_matches totals the W-L and deciding sets of the whole filtered set), and check that the parts you quote add up to the totals you quote.
 - run_sql takes read-only DuckDB SQL for anything the other tools do not cover; data_coverage with include_schema lists the tables, columns and codes.`;
 
 export interface ServerOptions {
@@ -244,7 +245,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
   // ── 3. head_to_head ──
   server.registerTool('head_to_head', {
     title: 'Head to head',
-    description: 'Every meeting between two players of the same tour, with the tally (walkovers not counted), splits by surface and category, finals, best-of-5 and deciding sets, and each match with player A\'s pre-match Elo win chance. Filters narrow the meetings (surface, category, dates).',
+    description: 'Every meeting between two players of the same tour, with the tally (walkovers not counted), splits by surface and category, finals, best-of-5 and deciding sets, and each match with its season and player A\'s pre-match Elo win chance. Filters narrow the meetings (surface, category, dates).',
     inputSchema: {
       player_a: playerIn('Player A'),
       player_b: playerIn('Player B'),
@@ -266,7 +267,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     const h = await headToHead(db, a.player_id, b.player_id, flt);
     const played = h.a_wins + h.b_wins;
     const notes = new Notes().add(resolvedNote(player_a, A)).add(resolvedNote(player_b, B))
-      .walkovers(h.walkovers)
+      .walkovers(h.walkovers).seasons(h.matches)
       .add(played > 0 && played < 5 && `Only ${played} meeting${played === 1 ? '' : 's'}: a head-to-head this short says little on its own.`)
       .add(h.retirements > 0 && `${h.retirements} of the meetings ended in a retirement or default; they count as wins, as the tours count them.`);
     const lead = h.a_wins === h.b_wins ? `${a.name} and ${b.name} are level ${h.a_wins}–${h.b_wins}`
@@ -288,7 +289,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
   // ── 4. player_matches ──
   server.registerTool('player_matches', {
     title: 'Player matches',
-    description: 'A player\'s matches, latest first (or oldest first), with filters: opponent, season or dates, surface, category, round, best-of, result, opponent ranking, tournament name. Each match has the score from the player\'s side, both ranks and the pre-match Elo win chance; include_stats adds the serve and return counts. Gives totals (W-L, walkovers) for the whole filtered set and pages with limit/offset.',
+    description: 'A player\'s matches, latest first (or oldest first), with filters: opponent, season or dates, surface, category, round, best-of, result, opponent ranking, tournament name. Each match has its season (which can differ from the start date\'s year: a late-December start usually opens the next season), the score from the player\'s side, both ranks and the pre-match Elo win chance; include_stats adds the serve and return counts. Gives totals (W-L, deciding sets W-L, walkovers) for the whole filtered set and pages with limit/offset.',
     inputSchema: {
       player: playerIn(),
       tour: tourIn,
@@ -313,10 +314,11 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     if (opp && opp.tour !== p.tour) throw new UserError(`${p.name} is ${p.tour.toUpperCase()} and ${opp.name} is ${opp.tour.toUpperCase()}: they never met in this data.`);
     const flt = filters(f, { round, tournament, result, opponent_rank_max });
     const res = await playerMatches(db, p.player_id, { opponent: opp?.player_id, filters: flt, limit, offset, oldest_first, include_stats });
-    const notes = new Notes().add(resolvedNote(player, R)).add(O && opponent && resolvedNote(opponent, O)).walkovers(res.walkovers);
+    const notes = new Notes().add(resolvedNote(player, R)).add(O && opponent && resolvedNote(opponent, O)).walkovers(res.walkovers).seasons(res.matches);
     if (include_stats) notes.stats({ matches: res.total - res.walkovers, withStats: res.with_stats, tour: p.tour, firstYear: yearOf(res.first_date) });
     if (!flt.until && !flt.year) notes.dataEnd(await datasetMeta(db), p.tour);
-    const head = `${p.name} [${p.player_id}]${opp ? ` vs ${opp.name}` : ''}${describeFilters(flt)}: ${res.total} matches, ${res.wins}–${res.losses}${res.walkovers ? ` (+${res.walkovers} walkover${res.walkovers === 1 ? '' : 's'})` : ''}`;
+    const head = `${p.name} [${p.player_id}]${opp ? ` vs ${opp.name}` : ''}${describeFilters(flt)}: ${res.total} matches, ${res.wins}–${res.losses}${res.walkovers ? ` (+${res.walkovers} walkover${res.walkovers === 1 ? '' : 's'})` : ''}${
+      res.total ? `; deciding sets ${res.deciding_sets.won}–${res.deciding_sets.lost}` : ''}`;
     const text = res.total
       ? `${head}. Showing ${offset + 1}–${offset + res.matches.length}${res.total > offset + res.matches.length ? ` (next: offset ${offset + res.matches.length})` : ''}.\n${res.matches.map(playerMatchLine).join('\n')}`
       : `${head}.`;

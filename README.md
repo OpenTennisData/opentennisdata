@@ -86,7 +86,7 @@ skill.
 | `search_players` | Find a player and their id (`atp:104925`). ATP and WTA ids overlap, so ids carry the tour. |
 | `player_profile` | Career W-L by surface, level and year, titles, ranking peaks, Elo peaks and best 52 weeks |
 | `head_to_head` | Every meeting, tallies by surface and level, finals, deciding sets, Elo forecast per match |
-| `player_matches` | A player's matches with filters (opponent, dates, surface, level, round, best-of, opponent rank), with stats on request |
+| `player_matches` | A player's matches with filters (opponent, dates, surface, level, round, best-of, opponent rank), totals of W-L and deciding sets, each match's season, with stats on request |
 | `surface_splits` | Each surface against the player's own baseline and against the tour average, career or last 52 weeks |
 | `ranking_history` | A player's ranking over time, or the top N on a date |
 | `tournament_draw` | One edition's draw by round, with the event's past champions; editions linked across renames |
@@ -281,7 +281,9 @@ these changes (21 December, three votes), three of the four answers passed:
   grader did not catch that.
 
 Both Swiatek–Gauff answers still call the United Cup final dated 27 December 2024 a
-2024 match; it was played in January 2025.
+2024 match; it was played in January 2025. Since then `player_matches` totals deciding
+sets for the whole filtered set, and every match carries its season, with a note when
+that differs from the start date's year. These changes have not been asked again.
 
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every

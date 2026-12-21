@@ -70,8 +70,11 @@ differs from official records.
 - Take a W-L or a count from a tool's totals or a SQL `count`, not by counting the rows
   of a list: lists are paged and may mix surfaces. Then check that the figures agree:
   parts you quote (a season, a run of meetings) must add up to the totals you quote, and
-  a run or streak must be in date order. A late-December start date belongs to the next
-  season's event (the United Cup dated 27 December 2024 was played in January 2025).
+  a run or streak must be in date order. `player_matches` totals the W-L and the deciding
+  sets of everything its filters match; `head_to_head` tallies deciding sets too.
+- Name an event by its season, not its start date's year. Each match carries a `season`,
+  and they differ at the turn of the year: the United Cup dated 27 December 2024 is the
+  2025 edition, played in January 2025.
 - For an early era, call `data_coverage` (with `from_year` / `to_year` or a `column`)
   before you build an argument on a statistic.
 - Elo comes from this project's own calculation (538-style, from these results). Call it
