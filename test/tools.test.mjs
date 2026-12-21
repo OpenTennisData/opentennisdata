@@ -142,6 +142,12 @@ test('Elo: Sinner tops the ATP list; cross-tour comparison refused; estimate lab
   const grass = pvp.data.comparison.rows.find(r => r.scope === 'Grass');
   assert.ok(grass.win_prob_bo5 > grass.win_prob_bo3 && grass.win_prob_bo3 > 0.5);
   assert.ok(pvp.data.coverage_notes.some(n => /estimates from Elo/.test(n)));
+  // Sinner peaked during Roland Garros 2026 and lost later in it: the peak and the
+  // lower latest rating share the event's start date, and the result says why.
+  const sinner = await call('elo', { player: 'Sinner' });
+  assert.ok(sinner.data.coverage_notes.some(n => /Overall and Clay peaks dated 2026-05-25 came earlier in that event/.test(n)));
+  const federer = await call('elo', { player: 'Federer' });
+  assert.ok(!federer.data.coverage_notes.some(n => /came earlier in that event/.test(n)));
 });
 
 test('rankings: top of the latest list and a player history', { skip }, async () => {

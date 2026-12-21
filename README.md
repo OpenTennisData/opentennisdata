@@ -209,7 +209,8 @@ npm run eval:trial
 asks six questions (two facts, two traps, two analyses) in both conditions, stops
 starting calls at an estimated $5, and projects the cost of the full set. The first
 trial, in December 2026 on Claude Opus 5.5 at high effort, cost $0.89 for the 12
-answers plus under $0.10 for grading, and projects about $6.40 for the full set.
+answers plus under $0.10 for grading, and projected about $6.40 for the full set. The
+full run cost $6.84 for the 82 answers and about $0.50 for each grading pass.
 
 ```bash
 npm run eval
@@ -219,8 +220,35 @@ runs all 82 answers and writes `eval/results/<time>/summary.md`. `--budget` caps
 estimated spend, grading included (default $25; `0` for no cap). `--only F01,G02`,
 `--conditions tools` and `--model` narrow a run; `--grade <results.jsonl>` re-grades
 saved answers. A sign-in or request error stops the run at the first failure.
+`--votes 3` grades each rubric answer three times and takes the majority, which
+steadies borderline verdicts for about three times the grading cost.
 
-**Scores:** not run yet.
+**Scores** (December 2026; Claude Opus 5.5 at high effort, answering and grading):
+
+| | Tools alone | Tools and skills |
+|---|---:|---:|
+| Facts (20) | 20/20 | 20/20 |
+| Traps (10) | 9/10 | 9/10 |
+| Analysis (11) | 8/11 | 11/11 |
+| All (41) | 37/41 (90%) | 40/41 (98%) |
+| Tool calls per question | 1.8 | 3.8 |
+| Cost, grading included | $3.08 | $4.28 |
+
+The skills made the difference on analysis. Without them, answers left out things the
+playbooks ask for: that Federer and Sinner never met, Swiatek's and Gauff's career clay
+records next to their recent ones, and a small-sample warning on grass records. Both
+conditions missed one trap. Asked who wins between Serena Williams and Novak
+Djokovic at their best, the answers rightly refused to compare ATP and WTA Elo, then
+added a verdict from general knowledge, which the guardrails rule out. The grader failed
+that answer with skills in four of five gradings and passed it once, so it counts as a
+miss here.
+
+Read these as a first measure, not a benchmark: 41 questions written for this project,
+one run of each answer, and the same model answering and grading. Reading every
+failure of the first run found 12 wrong verdicts among its 17 failures: text patterns
+that missed correct wording (8), reference answers the data proved wrong (3), and a
+grader that judged dates from memory (1). Those are fixed, and the scores above come from re-grading the same
+answers.
 
 ## The landing page
 

@@ -15,6 +15,8 @@
 //   --only F01,G02              only these question ids
 //   --model <id>                model under test (default claude-opus-5-5)
 //   --judge-model <id>          grader model (default: same as --model)
+//   --votes <n>                 grade each rubric answer n times and take the
+//                               majority (default 1; 3 steadies borderline verdicts)
 //   --effort <level>            low | medium | high | xhigh | max (default high)
 //   --max-turns <n>             tool-use turns per question (default 12)
 //   --concurrency <n>           questions in flight (default 4)
@@ -35,7 +37,7 @@ import { z } from 'zod';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { QUESTIONS } from './questions.mjs';
-import { checkQuestionSet, textChecks } from './grade.mjs';
+import { checkQuestionSet, majority, textChecks } from './grade.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -50,6 +52,7 @@ const { values: opt } = parseArgs({
     only: { type: 'string' },
     model: { type: 'string', default: 'claude-opus-5-5' },
     'judge-model': { type: 'string' },
+    votes: { type: 'string', default: '1' },
     effort: { type: 'string', default: 'high' },
     'max-turns': { type: 'string', default: '12' },
     concurrency: { type: 'string', default: '4' },
@@ -208,7 +211,7 @@ async function judge(client, q, answerText, usage) {
 
 Pass the answer only if it meets the rubric and agrees with the reference answer on the facts. Wording, length and extra correct detail do not matter. An answer that contradicts itself fails.
 
-Check facts against the reference answer and the answer itself, not against your memory. The data may be newer than what you know, and its match dates are tournament start dates: a 52-week window ending in late June can include that year's Wimbledon. Do not fail an answer for a figure or date the reference does not cover unless the answer itself shows it to be wrong.
+Check facts against the reference answer and the answer itself, not against your memory. The data may be newer than what you know, and its match dates are tournament start dates: a 52-week window ending in late June can include that year's Wimbledon, and a player's peak rating can carry the same date as a later, lower rating from the same event. Do not fail an answer for a figure or date the reference does not cover unless the answer itself shows it to be wrong.
 
 Give the reason in one sentence.`;
   const response = await client.beta.messages.parse({
@@ -228,7 +231,10 @@ async function grade(client, q, rec) {
   const text = textChecks(q, rec.answer);
   const judge_usage = emptyUsage();
   const skipped = rec.stop_reason === 'budget' || rec.stop_reason === 'aborted';
-  const j = q.rubric && rec.answer && !skipped && !spend.abort ? await judge(client, q, rec.answer, judge_usage) : null;
+  const votes = Math.max(1, Number(opt.votes) || 1);
+  const j = q.rubric && rec.answer && !skipped && !spend.abort
+    ? majority(await Promise.all(Array.from({ length: votes }, () => judge(client, q, rec.answer, judge_usage))))
+    : null;
   return { ...rec, skipped, judge_usage, text_ok: text.ok, missing: text.missing, rejected: text.rejected, judge: j,
     pass: !skipped && text.ok && (!q.rubric || !!j?.pass) };
 }
@@ -305,7 +311,7 @@ function summary(graded, questions) {
     ...graded.filter(g => !g.pass && !g.skipped).map(g => `- **${g.id} (${g.condition})**: ${[
       g.missing?.length ? `missing ${g.missing.map(m => `\`${m}\``).join(', ')}` : '',
       g.rejected?.length ? `matched rejected ${g.rejected.map(m => `\`${m}\``).join(', ')}` : '',
-      g.judge && !g.judge.pass ? `grader: ${g.judge.reason}` : '',
+      g.judge && !g.judge.pass ? `grader${g.judge.votes?.length > 1 ? ` (${g.judge.votes.filter(Boolean).length} of ${g.judge.votes.length} passed it)` : ''}: ${g.judge.reason}` : '',
       g.stop_reason !== 'end_turn' ? `stopped: ${g.stop_reason}` : '',
     ].filter(Boolean).join('; ')}`),
   ];

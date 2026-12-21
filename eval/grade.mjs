@@ -12,6 +12,15 @@ export function textChecks(q, answer) {
 }
 
 /** Problems with the question set itself; empty when it is sound. */
+// Several grader verdicts on one answer: it passes on a strict majority (a tie
+// fails). The reason given is one from the winning side.
+export function majority(verdicts) {
+  const yes = verdicts.filter(v => v.pass);
+  const pass = yes.length * 2 > verdicts.length;
+  const side = pass ? yes : verdicts.filter(v => !v.pass);
+  return { pass, reason: side[0]?.reason ?? '', votes: verdicts.map(v => v.pass) };
+}
+
 export function checkQuestionSet(questions) {
   const problems = [];
   const ids = new Set();

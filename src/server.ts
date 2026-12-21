@@ -496,6 +496,13 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       `Peaks: ${pk.peaks.map(x => `${x['scope']} ${x['peak']} (${x['peak_date']})`).join('; ')}.`,
       `Best 52 weeks: ${pk.best_52_weeks.map(x => `${x['scope']} ${x['mean_rating']} avg (${x['window_start']} to ${x['window_end']}, ${x['wins']}–${x['losses']})`).join('; ') || `no 52-week stretch with ${min_matches}+ matches`}.`,
     ];
+    // A peak can share the latest date with a lower current rating: every match
+    // carries its tournament's start date, so a rating can rise and fall under one date.
+    const current = (scope: unknown) => (scope === 'Overall' ? at.overall : at.surfaces[scope as (typeof SURFACES)[number]]);
+    const sameDate = pk.peaks.filter(x => String(x['peak_date']) === String(at.date) && Number(x['peak']) !== Number(current(x['scope'])));
+    if (sameDate.length) {
+      notes.add(`The ${sameDate.map(x => x['scope']).join(' and ')} peak${sameDate.length > 1 ? 's' : ''} dated ${at.date} came earlier in that event: matches carry their tournament's start date, so a rating can rise and then fall under one date.`);
+    }
     let comparison: Row | null = null;
     if (opponent) {
       const O = await resolvePlayer(db, opponent, tour);

@@ -92,6 +92,19 @@ test('the runner answers, uses tools and skills, grades and summarises', { skip 
   }
 });
 
+test('the runner takes a majority of grader votes', { skip }, async () => {
+  const api = await fakeApi();
+  try {
+    const r = await evalRun(api.url, ['--only', 'G01', '--conditions', 'tools', '--votes', '3']);
+    assert.equal(r.code, 0, r.stderr);
+    assert.deepEqual(r.graded[0].judge.votes, [true, true, true]);
+    // 2 answer turns + 3 grader calls = 5 calls at $0.008.
+    assert.match(r.summary, /Estimated cost, grading included \| \$0\.04 \|/);
+  } finally {
+    api.server.close();
+  }
+});
+
 test('the runner stops starting calls at the budget', { skip }, async () => {
   const api = await fakeApi();
   try {
