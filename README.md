@@ -213,7 +213,8 @@ answers plus under $0.10 for grading, and projected about $6.40 for the full set
 full run cost $6.84 for the 82 answers, about $0.50 for a grading pass and $1.53 for
 one with three votes. Asking the 10 traps again in both conditions, with three votes,
 cost $1.75, the second full run with three votes $8.26 ($6.73 of it answers), and
-asking its two missed questions again in both conditions $0.86.
+asking its two missed questions again in both conditions $0.86, and Swiatek–Gauff once
+more with tools alone $0.20.
 
 ```bash
 npm run eval
@@ -283,7 +284,12 @@ these changes (21 December, three votes), three of the four answers passed:
 Both Swiatek–Gauff answers still call the United Cup final dated 27 December 2024 a
 2024 match; it was played in January 2025. Since then `player_matches` totals deciding
 sets for the whole filtered set, and every match carries its season, with a note when
-that differs from the start date's year. These changes have not been asked again.
+that differs from the start date's year. Asked once more with tools alone, the answer
+quoted deciding sets from those totals (2–3 and 6–4 on clay over 52 weeks, both right)
+and named the United Cup meetings by season, but called the 2026 semi-final a final. It
+failed again for leaving out career clay records (one grader vote in three passed it):
+the scouting checklist that asks for them lives in the match-dossier skill, so this is
+the gap the skills close rather than a tool error.
 
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every
