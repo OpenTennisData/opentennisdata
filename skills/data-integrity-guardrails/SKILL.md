@@ -71,7 +71,9 @@ differs from official records.
   of a list: lists are paged and may mix surfaces. Then check that the figures agree:
   parts you quote (a season, a run of meetings) must add up to the totals you quote, and
   a run or streak must be in date order. `player_matches` totals the W-L and the deciding
-  sets of everything its filters match; `head_to_head` tallies deciding sets too.
+  sets of everything its filters match; `head_to_head` tallies deciding sets too, and
+  gives the current run of wins oldest first, each meeting named by season and round:
+  quote that run as it stands, and give each meeting you name its own round.
 - Name an event by its season, not its start date's year. Each match carries a `season`,
   and they differ at the turn of the year: the United Cup dated 27 December 2024 is the
   2025 edition, played in January 2025.

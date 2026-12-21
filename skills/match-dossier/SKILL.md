@@ -25,8 +25,8 @@ Run these calls; they are independent, so run them together where you can.
      surface (`vs_tour_average`);
    - break points saved and converted.
 3. **Head to head.** `head_to_head` for the pair. Note the surface split, finals,
-   deciding sets and any retirements or walkovers. Add `surface` for the meetings on
-   this surface.
+   deciding sets, the current run of wins and any retirements or walkovers. Add
+   `surface` for the meetings on this surface.
 4. **Forecast.** `elo` with `player` and `opponent`, on the latest ratings. Read the
    match surface, best of 3 or best of 5.
 5. **Form.** `player_matches` for each player: the last 10 to 15 matches

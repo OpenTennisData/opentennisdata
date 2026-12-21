@@ -85,7 +85,7 @@ skill.
 |---|---|
 | `search_players` | Find a player and their id (`atp:104925`). ATP and WTA ids overlap, so ids carry the tour. |
 | `player_profile` | Career W-L by surface, level and year, titles, ranking peaks, Elo peaks and best 52 weeks |
-| `head_to_head` | Every meeting, tallies by surface and level, finals, deciding sets, Elo forecast per match |
+| `head_to_head` | Every meeting, tallies by surface and level, finals, deciding sets, the current run of wins, Elo forecast per match |
 | `player_matches` | A player's matches with filters (opponent, dates, surface, level, round, best-of, opponent rank), totals of W-L and deciding sets, each match's season, with stats on request |
 | `surface_splits` | Each surface against the player's own baseline and against the tour average, career or last 52 weeks |
 | `ranking_history` | A player's ranking over time, or the top N on a date |
@@ -289,7 +289,10 @@ quoted deciding sets from those totals (2–3 and 6–4 on clay over 52 weeks, b
 and named the United Cup meetings by season, but called the 2026 semi-final a final. It
 failed again for leaving out career clay records (one grader vote in three passed it):
 the scouting checklist that asks for them lives in the match-dossier skill, so this is
-the gap the skills close rather than a tool error.
+the gap the skills close rather than a tool error. Since then `head_to_head` states the
+current run of wins, oldest first, with each meeting named by season and round, and the
+question's reference answer lists those meetings and the clay records, so the grader
+can catch a wrong round or year. Not asked again since.
 
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every

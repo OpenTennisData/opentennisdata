@@ -75,7 +75,7 @@ test('head to head: Djokovic-Nadal 31-29, Federer-Nadal 16-24, Serena-Venus 19-1
   assert.ok(sv.data.walkovers >= 1, 'walkovers are listed apart');
 });
 
-test('match lists total deciding sets and name each event by its season', { skip }, async () => {
+test('match lists total deciding sets, name each event by its season, and give the current run', { skip }, async () => {
   // Gauff on clay in 2026: 10-4, eight of the 14 to a deciding set (4-4).
   const g = await call('player_matches', { player: 'Gauff', surface: 'Clay', year: 2026, limit: 3 });
   assert.equal(g.data.wins, 10);
@@ -91,6 +91,16 @@ test('match lists total deciding sets and name each event by its season', { skip
   const madrid = h.data.matches.find(m => m.date === '2025-04-22');
   assert.equal(madrid.season, 2025);
   assert.doesNotMatch(h.text, /2025-04-22 \(/, 'no season tag when it matches the date');
+  // Gauff's run of four, oldest first, each named by season and round.
+  assert.equal(h.data.current_run.winner, 'b');
+  assert.equal(h.data.current_run.wins, 4);
+  assert.deepEqual(h.data.current_run.matches.map(m => `${m.tournament} ${m.season} ${m.round}`),
+    ['Riyadh Finals 2024 RR', 'United Cup 2025 F', 'Madrid 2025 SF', 'United Cup 2026 SF']);
+  assert.match(h.text, /Current run: Coco Gauff has won the last 4 meetings, oldest first: Riyadh Finals 2024 round robin \(Hard\), United Cup 2025 final \(Hard\), Madrid 2025 semifinal \(Clay\), United Cup 2026 semifinal \(Hard\)\./);
+  // A run of one gets no line: Djokovic won their last meeting.
+  const dn = await call('head_to_head', { player_a: 'Djokovic', player_b: 'Nadal', limit: 1 });
+  assert.equal(dn.data.current_run.wins, 1);
+  assert.doesNotMatch(dn.text, /Current run/);
 });
 
 test('ATP and WTA ids overlap: ids carry the tour, bare numbers are refused', { skip }, async () => {

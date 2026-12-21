@@ -83,6 +83,12 @@ function playerMatchLine(m: Row): string {
   return `${m['date']}${season} ${m['tournament']} ${m['round']} (${m['surface'] ?? '?'}): ${res}${score} vs ${m['opponent_name']}${rank(m['opponent_rank'])} [${m['opponent_id']}]${prob}`;
 }
 
+const ROUND_WORDS: Record<string, string> = {
+  F: 'final', SF: 'semifinal', QF: 'quarterfinal', R16: 'round of 16', R32: 'round of 32', R64: 'round of 64',
+  R128: 'round of 128', RR: 'round robin', BR: 'bronze-medal match', ER: 'early round',
+};
+const roundWords = (r: unknown) => ROUND_WORDS[String(r)] ?? String(r);
+
 const seedOf = (seed: unknown, entry: unknown) => (seed ? ` [${seed}]` : entry ? ` (${entry})` : '');
 
 function drawLine(m: Row): string {
@@ -245,7 +251,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
   // ── 3. head_to_head ──
   server.registerTool('head_to_head', {
     title: 'Head to head',
-    description: 'Every meeting between two players of the same tour, with the tally (walkovers not counted), splits by surface and category, finals, best-of-5 and deciding sets, and each match with its season and player A\'s pre-match Elo win chance. Filters narrow the meetings (surface, category, dates).',
+    description: 'Every meeting between two players of the same tour, with the tally (walkovers not counted), splits by surface and category, finals, best-of-5 and deciding sets, the current run of wins (oldest first, each meeting named by season and round), and each match with its season and player A\'s pre-match Elo win chance. Filters narrow the meetings (surface, category, dates).',
     inputSchema: {
       player_a: playerIn('Player A'),
       player_b: playerIn('Player B'),
@@ -278,6 +284,8 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       `By surface: ${split(h.by_surface, 'surface') || '–'}.`,
       `By category: ${split(h.by_category, 'category') || '–'}.`,
       `Finals ${h.finals.a_wins}–${h.finals.b_wins}; best of 5 ${h.best_of_5.a_wins}–${h.best_of_5.b_wins}; deciding sets ${h.deciding_sets.a_wins}–${h.deciding_sets.b_wins}.`,
+      ...(h.current_run && h.current_run.wins > 1 ? [`Current run: ${h.current_run.winner === 'a' ? a.name : b.name} has won the last ${h.current_run.wins} meetings, oldest first: ${
+        h.current_run.matches.map(m => `${m.tournament} ${m.season} ${roundWords(m.round)} (${m.surface ?? '?'})`).join(', ')}.`] : []),
       '',
       `Meetings, latest first, from ${a.name}'s side:`,
       ...h.matches.slice(0, limit).map(playerMatchLine),

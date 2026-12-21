@@ -334,7 +334,27 @@ export async function headToHead(db: TennisDb, a: string, b: string, filters: Ma
     finals: count(m => m['round'] === 'F'),
     best_of_5: count(m => m['best_of'] === 5),
     deciding_sets: count(m => m['deciding_set'] === true),
+    current_run: currentRun(played),
     matches,
+  };
+}
+
+/** The latest winner's unbroken run of meetings (walkovers skipped), oldest
+ *  first, each with its season and round, so an answer quotes the run rather
+ *  than rebuilding it from the list. */
+function currentRun(played: Row[]) {
+  const run: Row[] = [];
+  for (const m of played) {
+    if (run.length && Boolean(m['won']) !== Boolean(run[0]!['won'])) break;
+    run.push(m);
+  }
+  if (!run.length) return null;
+  return {
+    winner: run[0]!['won'] ? 'a' as const : 'b' as const,
+    wins: run.length,
+    matches: run.reverse().map(m => ({
+      date: m['date'], season: m['season'], tournament: m['tournament'], round: m['round'], surface: m['surface'], score: m['score'],
+    })),
   };
 }
 
