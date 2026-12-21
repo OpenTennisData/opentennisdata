@@ -16,6 +16,18 @@ export class NoDataError extends Error {
 
 export class QueryError extends Error {}
 
+/**
+ * The database's memory cap, from OPENTENNISDATA_DB_MEMORY (default 1GB). Set
+ * it below the machine's memory: on a 1 GB server, 512MB.
+ */
+export function memoryCap(): string {
+  const v = (process.env['OPENTENNISDATA_DB_MEMORY'] ?? '1GB').trim();
+  if (!/^\d+(\.\d+)?\s*(KB|MB|GB|KiB|MiB|GiB)$/i.test(v)) {
+    throw new Error(`OPENTENNISDATA_DB_MEMORY must be a size like 512MB or 1GB (got "${v}").`);
+  }
+  return v;
+}
+
 /** run_sql has too many queries running or waiting; the caller should retry shortly. */
 export class BusyError extends QueryError {}
 
@@ -77,7 +89,7 @@ export class TennisDb {
     const conn = await instance.connect();
     await conn.run("SET enable_external_access = false");
     await conn.run("SET allow_community_extensions = false");
-    await conn.run("SET max_memory = '1GB'");
+    await conn.run(`SET max_memory = '${memoryCap()}'`);
     await conn.run("SET lock_configuration = true");
     // These settings are global, so the run_sql connection, opened after
     // them, has them too (a test checks it cannot read files or URLs).

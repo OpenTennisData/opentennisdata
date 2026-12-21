@@ -159,9 +159,10 @@ Streamable HTTP at `/mcp` and a health check at `/health`.
 | `OPENTENNISDATA_SQL_TIMEOUT_MS` | 5000 | Time limit for `run_sql` |
 | `OPENTENNISDATA_SQL_RATE_LIMIT` | 10 | `run_sql` queries per minute per caller, on top of the general limit |
 | `OPENTENNISDATA_SQL_QUEUE` | 4 | Most `run_sql` queries running or waiting at once; more are refused as busy |
+| `OPENTENNISDATA_DB_MEMORY` | 1GB | The database's memory cap; keep it below the machine's memory (512MB on a 1 GB server) |
 
 The database opens read-only, with external file and network access off, community
-extensions off, a 1 GB memory cap and the configuration locked. `run_sql` accepts one
+extensions off, a memory cap and the configuration locked. `run_sql` accepts one
 SELECT statement. It runs on its own database connection, one query at a time, so a
 slow query never holds up the other tools. `node scripts/load-check.mjs <url>` checks a
 running server: it times `head_to_head` alone and while heavy `run_sql` queries run.

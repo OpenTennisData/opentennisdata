@@ -14,7 +14,7 @@ import { VERSION, createServer, database } from './server.js';
 //   OPENTENNISDATA_SQL_RATE_LIMIT  run_sql queries per minute per caller (default 10)
 //   OPENTENNISDATA_SQL_QUEUE    most run_sql queries running or waiting at once (default 4); more are refused as busy
 // run_sql has its own database connection, so it never holds up the other
-// tools. The SQL memory cap is set on the database itself (db.ts).
+// tools. The database's memory cap is OPENTENNISDATA_DB_MEMORY (db.ts).
 
 const MAX_BODY = 1 << 20;
 
