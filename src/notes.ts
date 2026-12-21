@@ -55,7 +55,7 @@ export class Notes {
   /** Counts of ranking lists are not official week counts. */
   listCounts(atNo1: unknown) {
     if (Number(atNo1 ?? 0) > 0) {
-      this.add('Ranking-list counts are lists in the source, which skips some weeks (and had none while rankings were frozen in 2020): official weeks-at-No.-1 totals are higher. Quote the official figure if you have it, or say "ranking lists".');
+      this.add('Ranking-list counts are lists in the source, which skips some weeks (and had none while rankings were frozen in 2020): official weeks-at-No.-1 totals are higher and are not in this data. Say "ranking lists", not weeks; quote an official total only with its source.');
     }
     return this;
   }

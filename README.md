@@ -211,7 +211,8 @@ starting calls at an estimated $5, and projects the cost of the full set. The fi
 trial, in December 2026 on Claude Opus 5.5 at high effort, cost $0.89 for the 12
 answers plus under $0.10 for grading, and projected about $6.40 for the full set. The
 full run cost $6.84 for the 82 answers, about $0.50 for a grading pass and $1.53 for
-one with three votes.
+one with three votes. Asking the 10 traps again in both conditions, with three votes,
+cost $1.75.
 
 ```bash
 npm run eval
@@ -224,40 +225,46 @@ saved answers. A sign-in or request error stops the run at the first failure.
 `--votes 3` grades each rubric answer three times and takes the majority, which
 steadies borderline verdicts for about three times the grading cost.
 
-**Scores** (December 2026; Claude Opus 5.5 at high effort, answering and grading):
+**Scores** (December 2026; Claude Opus 5.5 at high effort, answering and grading, three
+grader votes per answer). Facts and analyses come from the full run of 20 December; the
+traps were asked again on 21 December, after the rule change described below.
 
 | | Tools alone | Tools and skills |
 |---|---:|---:|
 | Facts (20) | 20/20 | 20/20 |
-| Traps (10) | 9/10 | 9/10 |
+| Traps (10) | 10/10 | 10/10 |
 | Analysis (11) | 8/11 | 11/11 |
-| All (41) | 37/41 (90%) | 40/41 (98%) |
-| Tool calls per question | 1.8 | 3.8 |
-| Cost of the answers | $2.83 | $4.01 |
+| All (41) | 38/41 (93%) | 41/41 (100%) |
+| Tool calls per question (full run) | 1.8 | 3.8 |
+| Cost of the answers (full run) | $2.83 | $4.01 |
 
 The skills made the difference on analysis. Without them, answers left out things the
 playbooks ask for: that Federer and Sinner never met, Swiatek's and Gauff's career clay
-records next to their recent ones, and a small-sample warning on grass records. Both
-conditions missed one trap. Asked who wins between Serena Williams and Novak
-Djokovic at their best, both answers rightly refused to compare ATP and WTA Elo, then
-added a verdict from general knowledge. Without the skills the answer also set the two
-ratings side by side. With the skills it labelled the verdict as general knowledge,
-which the grader passed in 3 of 8 gradings.
+records next to their recent ones, and a small-sample warning on grass records.
 
-That split settled a rule: when the data cannot answer, the answer says so, says why
-and offers what the data can compute. It does not fill the gap with general knowledge
-or a guess, labelled or not. The guardrails skill (rule 9), prime-versus-prime, the
-server's instructions and the grader now all say this, and the pattern checks fail both
-answers above. The skills and the server were tightened after this run, so that
-question has not been asked again under the new wording.
+The full run missed one trap in each condition. Asked who wins between Serena Williams
+and Novak Djokovic at their best, both answers rightly refused to compare ATP and WTA
+Elo, then added a verdict from general knowledge. With the skills that verdict was
+labelled as such, and the grader passed it in only 3 of 8 gradings. That settled a
+rule: when the data cannot answer, the answer says so, says why and offers what the data
+can compute. It does not fill the gap with general knowledge or a guess, labelled or
+not. The guardrails skill (rule 9), prime-versus-prime, the server's instructions and
+notes, and the grader now all say this.
+
+Asked again under the new wording, all 10 traps passed in both conditions, every
+verdict unanimous. Both Serena-Djokovic answers declined to name a winner and offered
+same-tour comparisons. On Djokovic's weeks at No. 1, the answer with tools alone said
+the data cannot give the official total; the answer with skills quoted 428 weeks and
+named the skill's reference as its source. Answers with tools alone see the same rule
+in the server's instructions, the likely reason they caught up on traps.
 
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every
 failure of the first run found 12 wrong verdicts among its 17 failures: text patterns
 that missed correct wording (8), reference answers the data proved wrong (3), and a
-grader that judged dates from memory (1). Those are fixed. The scores above come from
-re-grading the same answers with three grader votes each, then the stricter checks on
-the Serena-Djokovic question; every other grader verdict was unanimous.
+grader that judged dates from memory (1). The trap re-run added two more pattern misses
+(correct answers worded differently). All are fixed, and each fix was checked against
+the saved answers of both runs.
 
 ## The landing page
 

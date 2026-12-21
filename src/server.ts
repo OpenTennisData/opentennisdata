@@ -161,7 +161,7 @@ const INSTRUCTIONS = `Open Tennis Data: ATP and WTA tour-level singles since 196
 - Match dates are tournament start dates, not the day a match was played.
 - Win-loss records leave out walkovers, as the tours do; a final won by walkover still counts as a title.
 - Serve and return statistics: ATP from 1991, WTA from 2003 (partial until 2016; WTA service-game counts, which hold and break rates need, mostly start in 2015). A missing statistic is missing, never zero. Each result's coverage_notes say what its numbers rest on: pass them on.
-- ATP and WTA Elo ratings are separate scales, and the tours never meet: no rating, win chance or verdict compares a man with a woman.
+- ATP and WTA Elo ratings are separate scales, and the tours never meet: no rating, dominance measure, win chance or verdict compares a man with a woman.
 - When the data cannot answer a question, say so and why, then offer what it can compute. Do not fill the gap with general knowledge or a guess.
 - run_sql takes read-only DuckDB SQL for anything the other tools do not cover; data_coverage with include_schema lists the tables, columns and codes.`;
 
