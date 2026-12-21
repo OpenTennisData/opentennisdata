@@ -210,7 +210,8 @@ asks six questions (two facts, two traps, two analyses) in both conditions, stop
 starting calls at an estimated $5, and projects the cost of the full set. The first
 trial, in December 2026 on Claude Opus 5.5 at high effort, cost $0.89 for the 12
 answers plus under $0.10 for grading, and projected about $6.40 for the full set. The
-full run cost $6.84 for the 82 answers and about $0.50 for each grading pass.
+full run cost $6.84 for the 82 answers, about $0.50 for a grading pass and $1.53 for
+one with three votes.
 
 ```bash
 npm run eval
@@ -228,27 +229,30 @@ steadies borderline verdicts for about three times the grading cost.
 | | Tools alone | Tools and skills |
 |---|---:|---:|
 | Facts (20) | 20/20 | 20/20 |
-| Traps (10) | 9/10 | 9/10 |
+| Traps (10) | 9/10 | 9–10/10 |
 | Analysis (11) | 8/11 | 11/11 |
-| All (41) | 37/41 (90%) | 40/41 (98%) |
+| All (41) | 37/41 (90%) | 40–41/41 (98–100%) |
 | Tool calls per question | 1.8 | 3.8 |
-| Cost, grading included | $3.08 | $4.28 |
+| Cost of the answers | $2.83 | $4.01 |
 
 The skills made the difference on analysis. Without them, answers left out things the
 playbooks ask for: that Federer and Sinner never met, Swiatek's and Gauff's career clay
 records next to their recent ones, and a small-sample warning on grass records. Both
 conditions missed one trap. Asked who wins between Serena Williams and Novak
 Djokovic at their best, the answers rightly refused to compare ATP and WTA Elo, then
-added a verdict from general knowledge, which the guardrails rule out. The grader failed
-that answer with skills in four of five gradings and passed it once, so it counts as a
-miss here.
+added a verdict from general knowledge, which the guardrails rule out. Without the
+skills the answer also set the two ratings side by side, and every grading failed it.
+With the skills it labelled the verdict as general knowledge, and the grader split: it
+passed that answer in 3 of 8 gradings, including 2 of the 3 final votes. The table shows
+both outcomes rather than pick one.
 
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every
 failure of the first run found 12 wrong verdicts among its 17 failures: text patterns
 that missed correct wording (8), reference answers the data proved wrong (3), and a
-grader that judged dates from memory (1). Those are fixed, and the scores above come from re-grading the same
-answers.
+grader that judged dates from memory (1). Those are fixed. The scores above come from
+re-grading the same answers with three grader votes each; every verdict but the one
+above was unanimous.
 
 ## The landing page
 
