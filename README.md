@@ -212,7 +212,8 @@ trial, in December 2026 on Claude Opus 5.5 at high effort, cost $0.89 for the 12
 answers plus under $0.10 for grading, and projected about $6.40 for the full set. The
 full run cost $6.84 for the 82 answers, about $0.50 for a grading pass and $1.53 for
 one with three votes. Asking the 10 traps again in both conditions, with three votes,
-cost $1.75, and the second full run with three votes $8.26 ($6.73 of it answers).
+cost $1.75, the second full run with three votes $8.26 ($6.73 of it answers), and
+asking its two missed questions again in both conditions $0.86.
 
 ```bash
 npm run eval
@@ -267,8 +268,20 @@ The run above missed three answers, all real errors:
 Since then the guardrails and match-dossier skills, and the server's instructions, say
 to take a record from a tool's totals or a SQL count rather than counting rows, and to
 check that parts add up and that a run is in date order. The `elo` tool now says
-whether the two players it compares ever met. Those three questions have not been asked
-again since these changes.
+whether the two players it compares ever met. Asked again in both conditions after
+these changes (21 December, three votes), three of the four answers passed:
+
+- **Federer against Sinner** passed in both conditions, and both answers said they
+  never met.
+- **Swiatek against Gauff, with skills,** passed with every record right: 9–4 and 10–4
+  on clay in 2026, 14–5 and 17–4 over 52 weeks, 109–19 and 77–26 in their careers.
+- **Swiatek against Gauff, tools alone,** failed again (one grader vote in three passed
+  it): it left out their career clay records. Its 52-week and 2026 records were right,
+  but it counted Gauff's deciding sets by hand and said 7 of 14; the data has 8. The
+  grader did not catch that.
+
+Both Swiatek–Gauff answers still call the United Cup final dated 27 December 2024 a
+2024 match; it was played in January 2025.
 
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every
