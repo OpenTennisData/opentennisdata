@@ -11,7 +11,10 @@ import { VERSION, createServer, database } from './server.js';
 //   OPENTENNISDATA_HOSTED_SQL   "off" to leave run_sql out
 //   OPENTENNISDATA_SQL_ROWS     run_sql row cap (default 500)
 //   OPENTENNISDATA_SQL_TIMEOUT_MS  run_sql time limit (default 5000)
-// The SQL memory cap is set on the database itself (db.ts).
+//   OPENTENNISDATA_SQL_RATE_LIMIT  run_sql queries per minute per caller (default 10)
+//   OPENTENNISDATA_SQL_QUEUE    most run_sql queries running or waiting at once (default 4); more are refused as busy
+// run_sql has its own database connection, so it never holds up the other
+// tools. The SQL memory cap is set on the database itself (db.ts).
 
 const MAX_BODY = 1 << 20;
 
@@ -24,8 +27,11 @@ export async function serveHttp(opts: HttpOptions) {
     sql: process.env['OPENTENNISDATA_HOSTED_SQL'] !== 'off',
     sqlMaxRows: Number(process.env['OPENTENNISDATA_SQL_ROWS'] ?? 500),
     sqlTimeoutMs: Number(process.env['OPENTENNISDATA_SQL_TIMEOUT_MS'] ?? 5000),
+    sqlMaxPending: Number(process.env['OPENTENNISDATA_SQL_QUEUE'] ?? 4),
   };
+  const sqlPerMinute = Number(process.env['OPENTENNISDATA_SQL_RATE_LIMIT'] ?? 10);
   const limiter = new RateLimiter(perMinute);
+  const sqlLimiter = new RateLimiter(sqlPerMinute);
   await database(); // fail at start, not on the first request, if there is no data
 
   const http = createHttpServer(async (req, res) => {
@@ -49,7 +55,10 @@ export async function serveHttp(opts: HttpOptions) {
         return json(res, 429, { jsonrpc: '2.0', error: { code: -32000, message: `Rate limit: ${perMinute} requests a minute. Retry in ${Math.ceil(wait / 1000)}s.` }, id: null });
       }
       const body = await readJson(req);
-      const server = createServer(serverOpts);
+      const server = createServer({
+        ...serverOpts,
+        sqlLimit: sqlPerMinute > 0 ? { perMinute: sqlPerMinute, take: () => sqlLimiter.take(caller) } : undefined,
+      });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on('close', () => { void transport.close(); void server.close(); });
       await server.connect(transport);
@@ -62,7 +71,7 @@ export async function serveHttp(opts: HttpOptions) {
     }
   });
   await new Promise<void>(resolve => http.listen(opts.port, opts.host, resolve));
-  process.stderr.write(`opentennisdata: MCP over Streamable HTTP at http://${opts.host}:${opts.port}/mcp (${perMinute}/min per caller, run_sql ${serverOpts.sql ? 'on' : 'off'})\n`);
+  process.stderr.write(`opentennisdata: MCP over Streamable HTTP at http://${opts.host}:${opts.port}/mcp (${perMinute}/min per caller, run_sql ${serverOpts.sql ? `on: ${sqlPerMinute}/min per caller, ${serverOpts.sqlMaxPending} at once` : 'off'})\n`);
   return http;
 }
 

@@ -181,6 +181,10 @@ export interface ServerOptions {
   /** run_sql limits. */
   sqlMaxRows?: number;
   sqlTimeoutMs?: number;
+  /** Most run_sql queries running or waiting at once; more are refused as busy (default no cap). */
+  sqlMaxPending?: number;
+  /** A per-caller run_sql limit (the HTTP server's): take() is 0 to go ahead, else ms to wait. */
+  sqlLimit?: { perMinute: number; take: () => number };
 }
 
 export function createServer(opts: ServerOptions = {}): McpServer {
@@ -651,9 +655,11 @@ export function createServer(opts: ServerOptions = {}): McpServer {
   if (sql) {
     const maxCap = opts.sqlMaxRows ?? 1000;
     const timeoutMs = opts.sqlTimeoutMs ?? 10_000;
+    const limit = opts.sqlLimit;
+    const perMinute = limit ? ` At most ${limit.perMinute} queries a minute: answer several questions in one query where you can.` : '';
     server.registerTool('run_sql', {
       title: 'Run SQL (read-only)',
-      description: `One read-only DuckDB SELECT over the tables players, tournaments, matches, player_matches (every match from each player's side: won, player_score, opponent_*, ace/svpt/... for the player, opp_* for the opponent), rankings, elo_ratings, coverage and dataset_info. Player ids are tour-qualified ('atp:104925'). Leave walkovers out of W-L (outcome <> 'walkover'); filter on has_stats / has_game_stats before averaging statistics and never treat NULL as 0. Up to ${maxCap} rows, ${timeoutMs / 1000}s. Call data_coverage with include_schema for the columns and codes.`,
+      description: `One read-only DuckDB SELECT over the tables players, tournaments, matches, player_matches (every match from each player's side: won, player_score, opponent_*, ace/svpt/... for the player, opp_* for the opponent), rankings, elo_ratings, coverage and dataset_info. Player ids are tour-qualified ('atp:104925'). Leave walkovers out of W-L (outcome <> 'walkover'); filter on has_stats / has_game_stats before averaging statistics and never treat NULL as 0. Up to ${maxCap} rows, ${timeoutMs / 1000}s.${perMinute} Call data_coverage with include_schema for the columns and codes.`,
       inputSchema: {
         sql: z.string().min(1).max(20_000).describe('A single SELECT (WITH … SELECT is fine).'),
         max_rows: z.number().int().min(1).max(maxCap).default(Math.min(200, maxCap)),
@@ -661,7 +667,11 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       outputSchema: out({ columns: z.array(z.string()), rows: z.array(z.record(z.string(), any)), row_count: z.number(), truncated: z.boolean() }),
       annotations: { title: 'Run SQL (read-only)', ...readOnly },
     }, async ({ sql, max_rows }) => run(async db => {
-      const r = await db.readOnlyQuery(sql, max_rows, timeoutMs);
+      const wait = limit?.take() ?? 0;
+      if (wait > 0) {
+        return fail(`run_sql takes ${limit!.perMinute} queries a minute per caller. Try again in ${Math.ceil(wait / 1000)}s, or answer with the other tools.`);
+      }
+      const r = await db.readOnlyQuery(sql, max_rows, timeoutMs, opts.sqlMaxPending);
       const shown = r.rows.slice(0, 100);
       const cell = (v: unknown) => (v === null || v === undefined ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v));
       const text = [

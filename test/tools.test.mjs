@@ -63,6 +63,67 @@ test('without run_sql (the hosted set-up) nothing mentions it', { skip }, async 
   assert.match(client.getInstructions() ?? '', /run_sql takes read-only DuckDB SQL/);
 });
 
+// A query that keeps every core busy until its time limit stops it.
+const SLOW_SQL = 'SELECT count(*) FROM range(200000) a, range(200000) b WHERE (a.range * b.range) % 7 = 3';
+
+async function connected(opts) {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await createServer(opts).connect(a);
+  const c = new Client({ name: 'test', version: '0' });
+  await c.connect(b);
+  return c;
+}
+const textOf = r => r.content.map(x => x.text).join('\n');
+
+test('a slow run_sql query does not hold up the other tools', { skip }, async () => {
+  const c = await connected({ sqlTimeoutMs: 2000 });
+  try {
+    const finished = [];
+    const slow = c.callTool({ name: 'run_sql', arguments: { sql: SLOW_SQL } }).then(r => { finished.push('sql'); return r; });
+    await new Promise(r => setTimeout(r, 200));
+    const h2h = await c.callTool({ name: 'head_to_head', arguments: { player_a: 'Alcaraz', player_b: 'Sinner' } });
+    finished.push('head_to_head');
+    assert.ok(!h2h.isError, textOf(h2h));
+    const r = await slow;
+    assert.match(textOf(r), /longer than 2s and was stopped/);
+    assert.deepEqual(finished, ['head_to_head', 'sql'], 'head_to_head waited for the slow query');
+  } finally {
+    await c.close();
+  }
+});
+
+test('run_sql refuses queries past its queue cap, then recovers', { skip }, async () => {
+  const c = await connected({ sqlTimeoutMs: 1000, sqlMaxPending: 2 });
+  try {
+    const q = () => c.callTool({ name: 'run_sql', arguments: { sql: SLOW_SQL } });
+    const [r1, r2, r3] = await Promise.all([q(), q(), q()]);
+    assert.match(textOf(r1), /longer than 1s/);
+    assert.match(textOf(r2), /longer than 1s/);
+    assert.equal(r3.isError, true);
+    assert.match(textOf(r3), /run_sql is busy: 2 queries are running or waiting/);
+    const after = await c.callTool({ name: 'run_sql', arguments: { sql: 'SELECT 1 AS one' } });
+    assert.ok(!after.isError, textOf(after));
+  } finally {
+    await c.close();
+  }
+});
+
+test('run_sql keeps to a per-caller limit when the server sets one', { skip }, async () => {
+  const waits = [0, 30_000];
+  const c = await connected({ sqlLimit: { perMinute: 2, take: () => waits.shift() ?? 0 } });
+  try {
+    const { tools } = await c.listTools();
+    assert.match(tools.find(t => t.name === 'run_sql').description, /At most 2 queries a minute/);
+    const q = () => c.callTool({ name: 'run_sql', arguments: { sql: 'SELECT 1 AS one' } });
+    assert.ok(!(await q()).isError);
+    const refused = await q();
+    assert.equal(refused.isError, true);
+    assert.match(textOf(refused), /2 queries a minute per caller\. Try again in 30s/);
+  } finally {
+    await c.close();
+  }
+});
+
 test('Federer: 1251-275, 103 titles', { skip }, async () => {
   const r = await call('player_profile', { player: 'Roger Federer' });
   assert.equal(r.data.player.player_id, 'atp:103819');

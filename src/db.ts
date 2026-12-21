@@ -16,6 +16,22 @@ export class NoDataError extends Error {
 
 export class QueryError extends Error {}
 
+/** run_sql has too many queries running or waiting; the caller should retry shortly. */
+export class BusyError extends QueryError {}
+
+/** Runs one task at a time, in order, and counts those running or waiting. */
+class Lane {
+  private queue: Promise<unknown> = Promise.resolve();
+  pending = 0;
+
+  run<T>(fn: () => Promise<T>): Promise<T> {
+    this.pending++;
+    const next = this.queue.then(fn, fn).finally(() => { this.pending--; });
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+}
+
 // DuckDB JS values -> plain JSON: BIGINT/HUGEINT (count(*), sum()) -> number,
 // DATE -> 'YYYY-MM-DD', TIMESTAMP -> ISO string, DECIMAL is a number already.
 function plain(v: unknown): unknown {
@@ -39,17 +55,17 @@ function plain(v: unknown): unknown {
  * cannot `SET` any of that back.
  */
 export class TennisDb {
-  // One connection, one query at a time: the HTTP server can take requests
-  // concurrently, and a query_sql timeout interrupts the connection, which
-  // must only ever stop the query that timed out.
-  private queue: Promise<unknown> = Promise.resolve();
-  private constructor(private readonly instance: DuckDBInstance, private readonly conn: DuckDBConnection) {}
-
-  private serial<T>(fn: () => Promise<T>): Promise<T> {
-    const next = this.queue.then(fn, fn);
-    this.queue = next.catch(() => undefined);
-    return next;
-  }
+  // Two connections, each running one query at a time. The tools' own queries
+  // use one; run_sql uses the other, so a slow or heavy run_sql query never
+  // holds up a tool call. A run_sql timeout interrupts its connection, which
+  // stops only the query that timed out, since that lane runs one at a time.
+  private readonly tools = new Lane();
+  private readonly sql = new Lane();
+  private constructor(
+    private readonly instance: DuckDBInstance,
+    private readonly conn: DuckDBConnection,
+    private readonly sqlConn: DuckDBConnection,
+  ) {}
 
   static async open(path = dbPath()): Promise<TennisDb> {
     if (!existsSync(path)) throw new NoDataError(path);
@@ -63,7 +79,10 @@ export class TennisDb {
     await conn.run("SET allow_community_extensions = false");
     await conn.run("SET max_memory = '1GB'");
     await conn.run("SET lock_configuration = true");
-    return new TennisDb(instance, conn);
+    // These settings are global, so the run_sql connection, opened after
+    // them, has them too (a test checks it cannot read files or URLs).
+    const sqlConn = await instance.connect();
+    return new TennisDb(instance, conn, sqlConn);
   }
 
   /** A trusted query (written in this codebase) with named `$params`. */
@@ -73,7 +92,7 @@ export class TennisDb {
     const used = Object.fromEntries(
       Object.entries(params).filter(([k, v]) => v !== undefined && new RegExp(`\\$${k}(?![A-Za-z0-9_])`).test(sql)),
     );
-    return this.serial(async () => {
+    return this.tools.run(async () => {
       const reader = await this.conn.runAndReadAll(sql, used as never);
       return reader.getRowObjectsJS().map(r => plain(r) as T);
     });
@@ -87,14 +106,23 @@ export class TennisDb {
    * An UNTRUSTED query (from `query_sql`): exactly one SELECT statement, run
    * with a row cap and a time limit. The database is read-only and external
    * access is off (see open), so the statement-type check is a clear error
-   * message more than the safety net.
+   * message more than the safety net. When `maxPending` queries are already
+   * running or waiting, it is refused at once with a BusyError.
    */
-  readOnlyQuery(sql: string, maxRows: number, timeoutMs: number) {
-    return this.serial(() => this.runReadOnly(sql, maxRows, timeoutMs));
+  readOnlyQuery(sql: string, maxRows: number, timeoutMs: number, maxPending = Infinity) {
+    if (this.sql.pending >= maxPending) {
+      return Promise.reject(new BusyError(
+        `run_sql is busy: ${this.sql.pending} queries are running or waiting. Try again in a few seconds, or answer with the other tools.`,
+      ));
+    }
+    return this.sql.run(() => this.runReadOnly(sql, maxRows, timeoutMs));
   }
 
+  /** run_sql queries running or waiting. */
+  get sqlPending() { return this.sql.pending; }
+
   private async runReadOnly(sql: string, maxRows: number, timeoutMs: number) {
-    const extracted = await this.conn.extractStatements(sql).catch(e => {
+    const extracted = await this.sqlConn.extractStatements(sql).catch(e => {
       throw new QueryError(String(e?.message ?? e));
     });
     if (extracted.count !== 1) throw new QueryError(`Send exactly one statement (got ${extracted.count}).`);
@@ -104,9 +132,9 @@ export class TennisDb {
       throw new QueryError('Only SELECT queries are allowed (WITH … SELECT, FROM …, PIVOT and DESCRIBE are SELECTs too).');
     }
     stmt.destroySync();
-    const timer = setTimeout(() => this.conn.interrupt(), timeoutMs);
+    const timer = setTimeout(() => this.sqlConn.interrupt(), timeoutMs);
     try {
-      const reader = await this.conn.runAndReadUntil(sql, maxRows + 1);
+      const reader = await this.sqlConn.runAndReadUntil(sql, maxRows + 1);
       const rows = reader.getRowObjectsJS().map(r => plain(r) as Row);
       return { columns: reader.columnNames(), rows: rows.slice(0, maxRows), truncated: rows.length > maxRows };
     } catch (e) {
@@ -118,6 +146,7 @@ export class TennisDb {
   }
 
   close() {
+    this.sqlConn.closeSync();
     this.conn.closeSync();
     this.instance.closeSync();
   }
