@@ -207,7 +207,9 @@ npm run eval:trial
 ```
 
 asks six questions (two facts, two traps, two analyses) in both conditions, stops
-starting calls at an estimated $5, and projects the cost of the full set.
+starting calls at an estimated $5, and projects the cost of the full set. The first
+trial, in December 2026 on Claude Opus 5.5 at high effort, cost $0.89 for the 12
+answers plus under $0.10 for grading, and projects about $6.40 for the full set.
 
 ```bash
 npm run eval

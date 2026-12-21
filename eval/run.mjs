@@ -206,7 +206,11 @@ async function judge(client, q, answerText, usage) {
 <rubric>${q.rubric}</rubric>
 <answer_to_grade>${answerText || '(no answer)'}</answer_to_grade>
 
-Pass the answer only if it meets the rubric and agrees with the reference answer on the facts. Wording, length and extra correct detail do not matter. Give the reason in one sentence.`;
+Pass the answer only if it meets the rubric and agrees with the reference answer on the facts. Wording, length and extra correct detail do not matter. An answer that contradicts itself fails.
+
+Check facts against the reference answer and the answer itself, not against your memory. The data may be newer than what you know, and its match dates are tournament start dates: a 52-week window ending in late June can include that year's Wimbledon. Do not fail an answer for a figure or date the reference does not cover unless the answer itself shows it to be wrong.
+
+Give the reason in one sentence.`;
   const response = await client.beta.messages.parse({
     model: opt['judge-model'] ?? opt.model,
     max_tokens: 16000,
@@ -329,8 +333,9 @@ async function main() {
     const byId = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
     const graded = await pool(recs, Number(opt.concurrency), r => grade(client, byId[r.id], r));
     const out = dirname(opt.grade);
+    const ids = new Set(recs.map(r => r.id));
     writeFileSync(join(out, 'graded.jsonl'), graded.map(g => JSON.stringify(g)).join('\n') + '\n');
-    writeFileSync(join(out, 'summary.md'), summary(graded, questions));
+    writeFileSync(join(out, 'summary.md'), summary(graded, questions.filter(q => ids.has(q.id))));
     console.log(readFileSync(join(out, 'summary.md'), 'utf8'));
     return;
   }
