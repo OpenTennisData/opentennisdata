@@ -3,511 +3,447 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open Tennis Data: ATP and WTA results as tools for AI agents</title>
-<meta name="description" content="A free, open source kit: every tour-level ATP and WTA singles match since 1968, an MCP server with ten read-only tools, and five skills for AI agents.">
-<meta name="theme-color" content="#2B5C8A">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232B5C8A'/%3E%3Cpath d='M16 3v26M3 16h26M9 9v14M23 9v14' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<title>OpenTennisData</title>
+<meta name="description" content="Every tour-level ATP and WTA singles match since 1968, as tools for AI agents. An open dataset, an MCP server with ten read-only tools, and five skills.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23CCFF00'/%3E%3Cpath d='M7 6.5c4.5 4 4.5 15 0 19M25 6.5c-4.5 4-4.5 15 0 19' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/IBMPlexSans-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/IBMPlexSans-SemiBold-Latin1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/IBMPlexMono-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <!--
   Launch-day page. It assumes the npm package (opentennisdata) is published and
   the hosted server answers at https://mcp.opentennisdata.com/mcp: neither is
-  true during the private preview. No third-party requests: the fonts are
-  self-hosted (Archivo, SIL OFL 1.1, see fonts/OFL.txt).
+  true during the private preview, hence the Preview tag. No third-party
+  requests: IBM Plex Sans and IBM Plex Mono are self-hosted (SIL OFL 1.1, see
+  fonts/OFL.txt), split by script as IBM ships them for the web.
 -->
+<script>try{const t=localStorage.getItem('otd-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 <style>
-@font-face {
-  font-family: "Archivo";
-  src: url("fonts/archivo-latin-wdth-normal.woff2") format("woff2-variations"),
-       url("fonts/archivo-latin-wdth-normal.woff2") format("woff2");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Archivo";
-  src: url("fonts/archivo-latin-ext-wdth-normal.woff2") format("woff2-variations"),
-       url("fonts/archivo-latin-ext-wdth-normal.woff2") format("woff2");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/IBMPlexSans-Regular-Latin1.woff2) format('woff2');unicode-range:U+0000,U+000D,U+0020-007E,U+00A0-00A3,U+00A4-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+2074,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/IBMPlexSans-Regular-Latin2.woff2) format('woff2');unicode-range:U+0100-024F,U+0259,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF,U+2C60-2C7F,U+A720-A7FF,U+FB01-FB02}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/IBMPlexSans-Regular-Pi.woff2) format('woff2');unicode-range:U+0E3F,U+2032-2033,U+2070,U+2075-2079,U+2080-2081,U+2083,U+2085-2089,U+2113,U+2116,U+2126,U+212E,U+2150-2151,U+2153-215E,U+2190-2199,U+21A9-21AA,U+21B0-21B3,U+21B6-21B7,U+21BA-21BB,U+21C4,U+21C6,U+2202,U+2206,U+220F,U+2211,U+221A,U+221E,U+222B,U+2248,U+2260,U+2264-2265,U+25CA,U+2713,U+274C,U+2B0E-2B11}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/IBMPlexSans-Medium-Latin1.woff2) format('woff2');unicode-range:U+0000,U+000D,U+0020-007E,U+00A0-00A3,U+00A4-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+2074,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/IBMPlexSans-Medium-Latin2.woff2) format('woff2');unicode-range:U+0100-024F,U+0259,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF,U+2C60-2C7F,U+A720-A7FF,U+FB01-FB02}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/IBMPlexSans-Medium-Pi.woff2) format('woff2');unicode-range:U+0E3F,U+2032-2033,U+2070,U+2075-2079,U+2080-2081,U+2083,U+2085-2089,U+2113,U+2116,U+2126,U+212E,U+2150-2151,U+2153-215E,U+2190-2199,U+21A9-21AA,U+21B0-21B3,U+21B6-21B7,U+21BA-21BB,U+21C4,U+21C6,U+2202,U+2206,U+220F,U+2211,U+221A,U+221E,U+222B,U+2248,U+2260,U+2264-2265,U+25CA,U+2713,U+274C,U+2B0E-2B11}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/IBMPlexSans-SemiBold-Latin1.woff2) format('woff2');unicode-range:U+0000,U+000D,U+0020-007E,U+00A0-00A3,U+00A4-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+2074,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/IBMPlexSans-SemiBold-Latin2.woff2) format('woff2');unicode-range:U+0100-024F,U+0259,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF,U+2C60-2C7F,U+A720-A7FF,U+FB01-FB02}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/IBMPlexSans-SemiBold-Pi.woff2) format('woff2');unicode-range:U+0E3F,U+2032-2033,U+2070,U+2075-2079,U+2080-2081,U+2083,U+2085-2089,U+2113,U+2116,U+2126,U+212E,U+2150-2151,U+2153-215E,U+2190-2199,U+21A9-21AA,U+21B0-21B3,U+21B6-21B7,U+21BA-21BB,U+21C4,U+21C6,U+2202,U+2206,U+220F,U+2211,U+221A,U+221E,U+222B,U+2248,U+2260,U+2264-2265,U+25CA,U+2713,U+274C,U+2B0E-2B11}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/IBMPlexMono-Regular-Latin1.woff2) format('woff2');unicode-range:U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/IBMPlexMono-Regular-Latin2.woff2) format('woff2');unicode-range:U+0100-0101,U+0104-0130,U+0132-0151,U+0154-017F,U+018F,U+0192,U+01A0-01A1,U+01AF-01B0,U+01FA-01FF,U+0218-021B,U+0237,U+0259,U+1E80-1E85,U+1E9E,U+20A1,U+20A4,U+20A6,U+20A8-20AA,U+20AD-20AE,U+20B1-20B2,U+20B4-20B5,U+20B8-20BA,U+20BD,U+20BF}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/IBMPlexMono-Regular-Pi.woff2) format('woff2');unicode-range:U+03C0,U+0E3F,U+2000-200D,U+2010-2012,U+2015,U+2028-2029,U+202F,U+2032-2033,U+203E,U+205F,U+2070,U+2074-2079,U+2080-2089,U+2113,U+2116,U+2126,U+212E,U+2150-2151,U+2153-215E,U+2190-2199,U+21A9-21AA,U+21B0-21B3,U+21B6-21B7,U+21BA-21BB,U+21C4,U+21C6,U+2202,U+2206,U+220F,U+2211,U+2215,U+2219-221A,U+221E,U+222B,U+2236,U+2248,U+2260,U+2264-2265,U+2400-2421,U+2500-259F,U+25CA,U+2713,U+274C,U+2B0E-2B11,U+3000,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/IBMPlexMono-Medium-Latin1.woff2) format('woff2');unicode-range:U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/IBMPlexMono-Medium-Latin2.woff2) format('woff2');unicode-range:U+0100-0101,U+0104-0130,U+0132-0151,U+0154-017F,U+018F,U+0192,U+01A0-01A1,U+01AF-01B0,U+01FA-01FF,U+0218-021B,U+0237,U+0259,U+1E80-1E85,U+1E9E,U+20A1,U+20A4,U+20A6,U+20A8-20AA,U+20AD-20AE,U+20B1-20B2,U+20B4-20B5,U+20B8-20BA,U+20BD,U+20BF}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/IBMPlexMono-Medium-Pi.woff2) format('woff2');unicode-range:U+03C0,U+0E3F,U+2000-200D,U+2010-2012,U+2015,U+2028-2029,U+202F,U+2032-2033,U+203E,U+205F,U+2070,U+2074-2079,U+2080-2089,U+2113,U+2116,U+2126,U+212E,U+2150-2151,U+2153-215E,U+2190-2199,U+21A9-21AA,U+21B0-21B3,U+21B6-21B7,U+21BA-21BB,U+21C4,U+21C6,U+2202,U+2206,U+220F,U+2211,U+2215,U+2219-221A,U+221E,U+222B,U+2236,U+2248,U+2260,U+2264-2265,U+2400-2421,U+2500-259F,U+25CA,U+2713,U+274C,U+2B0E-2B11,U+3000,U+FEFF,U+FFFD}
 
-:root {
-  --chalk: #F1F3EE;
-  --ink: #172338;
-  --ink-soft: #4B5A6E;
-  --rule: #CFD6CD;
-  --hard: #2B5C8A;
-  --surround: #3E6B4C;
-  --line: #FFFFFF;
-  --mark-hard: #A9CBEC;
-  --mark-clay: #D36F42;
-  --mark-grass: #8CC174;
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --wrap: 72rem;
-  --gutter: clamp(1rem, 4vw, 2.5rem);
-}
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#000000);--fg:light-dark(#0A0A0A,#FAFAFA);--fg2:light-dark(#525252,#A3A3A3);--fg3:light-dark(#737373,#8A8A8A);
+--line:light-dark(#E5E5E5,#262626);--line2:light-dark(#D4D4D4,#333333);--sub:light-dark(#FAFAFA,#0A0A0A);
+--ball:#CCFF00;--onball:#0A0A0A;--link:light-dark(#3F6B00,#CCFF00);
+--hard:light-dark(#2563EB,#60A5FA);--clay:light-dark(#C2410C,#FB923C);--grass:light-dark(#15803D,#4ADE80);--carpet:light-dark(#7C3AED,#A78BFA);
+--sans:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 var(--sans);overflow-x:clip}
+a{color:var(--link)}a:hover{color:var(--fg)}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+code,pre,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+code{overflow-wrap:anywhere;font-size:.9em}
+pre{overflow-x:auto;margin:0}
+.lbl{font:400 12px/16px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg3)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+h1,h2,h3{font-weight:600;margin:0}
+h1{font-size:clamp(38px,5.4vw,68px);line-height:1.04;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:clamp(30px,3.4vw,44px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:20px;line-height:1.3;letter-spacing:-.01em}
+p{margin:0}
+.lede{font-size:clamp(18px,1.6vw,21px);line-height:1.5;color:var(--fg2);max-width:36em}
+.muted{color:var(--fg2)}
+button{font:inherit;color:inherit;cursor:pointer}
 
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--chalk);
-  color: var(--ink);
-  font-family: "Archivo", system-ui, sans-serif;
-  font-stretch: 100%;
-  font-size: 1.125rem;
-  line-height: 1.6;
-  font-kerning: normal;
-}
-a { color: var(--hard); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
-a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--hard); outline-offset: 3px; border-radius: 2px; }
-code, pre { font-family: var(--mono); }
-p code, li code, td code, dd code, dt code { font-size: 0.86em; }
-.visually-hidden {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
-}
-.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
-.measure { max-width: 40rem; }
+/* bar */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:600;font-size:17px}
+.brand svg{flex:none}
+.nav{display:flex;align-items:center;gap:24px;font-size:15px}
+.nav a.t{color:var(--fg2);text-decoration:none}.nav a.t:hover{color:var(--fg)}
+.icon{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--line2);border-radius:4px}
+.btn{height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px;border-radius:4px;font:500 15px var(--sans);text-decoration:none;border:1px solid transparent;white-space:nowrap}
+.btn.ball{background:var(--ball);color:var(--onball);border-color:var(--ball)}
+.btn.ball:hover{color:var(--onball);filter:brightness(.95)}
+.btn.out{border-color:var(--fg);color:var(--fg)}
+.btn.out:hover{background:var(--fg);color:var(--bg)}
+@media(max-width:820px){.nav a.t{display:none}}
 
-/* Header and introduction */
-.site-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; padding-top: 1.25rem; padding-bottom: 1.25rem; }
-.wordmark { white-space: nowrap; font-stretch: 72%; font-weight: 760; font-size: 1.3125rem; letter-spacing: 0.005em; color: var(--ink); text-decoration: none; }
-.site-nav { display: flex; gap: 1.25rem; font-size: 1rem; }
-.site-nav a { color: var(--ink); text-decoration: none; }
-.site-nav a:hover { text-decoration: underline; }
+/* hero */
+.hero{padding:clamp(48px,8vw,104px) 0 clamp(48px,7vw,88px);border-bottom:1px solid var(--line)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero-copy{display:flex;flex-direction:column;gap:24px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{height:24px;display:inline-flex;align-items:center;padding:0 8px;font:400 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line2);color:var(--fg2)}
+.tag.ball{background:var(--ball);border-color:var(--ball);color:var(--onball)}
+.tag.ink{border-color:var(--fg);color:var(--fg)}
+.endpoint{display:flex;align-items:center;gap:12px;height:56px;padding:0 6px 0 16px;border:1px solid var(--fg);border-radius:4px;max-width:520px}
+.endpoint .dot{width:8px;height:8px;border-radius:9px;background:var(--fg3);flex:none}
+.endpoint code{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copy{height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;background:var(--fg);color:var(--bg);border:0;border-radius:3px;font:500 13px var(--sans);flex:none}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
 
-.intro { padding-top: clamp(2rem, 6vw, 4.5rem); padding-bottom: clamp(2rem, 5vw, 3.5rem); }
-h1 {
-  margin: 0 0 1.5rem;
-  font-stretch: 66%;
-  font-weight: 780;
-  font-size: clamp(2.75rem, 5.2vw + 1rem, 5.25rem);
-  line-height: 0.96;
-  letter-spacing: 0.004em;
-  max-width: 19ch;
-  text-wrap: balance;
-}
-.lede { margin: 0; font-size: 1.3125rem; line-height: 1.5; color: var(--ink); text-wrap: pretty; }
+/* example card = the picture */
+.ex{border:1px solid var(--line);border-radius:2px;background:var(--bg)}
+.ex>div{padding:18px 22px}
+.ex>div+div{border-top:1px solid var(--line)}
+.ask{display:flex;gap:12px;font-size:clamp(19px,1.8vw,23px);line-height:1.35;font-weight:500}
+.ask .p{font-family:var(--mono);color:var(--fg3)}
+.call{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:13px var(--mono);color:var(--fg3)}
+.pill{padding:3px 8px;border:1px solid var(--line2);border-radius:99px;color:var(--fg2)}
+.lead{font-size:clamp(22px,2.2vw,28px);line-height:1.2;font-weight:600;letter-spacing:-.01em}
+.lead .n{font-family:var(--mono);font-weight:500;background:var(--ball);color:var(--onball);padding:0 6px}
+.split{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) 52px;gap:12px;align-items:center;font-size:14px}
+.row .v{font:500 14px var(--mono);text-align:right}
+.track{display:flex;height:22px;gap:2px}
+.track i{display:block;height:100%}
+.track i.l{opacity:.28}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;font:13px/34px var(--mono)}
+.kv span{border-bottom:1px solid var(--line)}
+.kv span:nth-last-child(-n+2){border-bottom:0}
+.kv span:nth-child(odd){color:var(--fg3)}
+.src{font-size:12px;line-height:1.5;color:var(--fg3)}
 
-/* The court: the net divides the question from the answer. Dimensions follow
-   a real court (service box 6.40 by 4.115 m, alley 1.37 m, net post 0.914 m
-   beyond the doubles line); --m is one metre. */
-.court-band { background: var(--surround); color: var(--line); overflow: clip; }
-.court {
-  --m: min(calc((100vw - 2rem) / 14.2), 5.6rem);
-  --lw: max(2px, calc(var(--m) * 0.05));
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr calc(var(--m) * 6.4) calc(var(--m) * 6.4) 1fr;
-  grid-template-rows: calc(var(--m) * 0.9) minmax(calc(var(--m) * 4.115), auto) calc(var(--m) * 1.37) auto;
-  isolation: isolate;
-}
-.court::before { content: ""; grid-area: 1 / 1 / 4 / -1; background: var(--hard); z-index: -1; }
-.court-ln { border: 0 solid var(--line); }
-.ln-ul { grid-area: 1 / 2; border-left-width: var(--lw); border-bottom-width: var(--lw); }
-.ln-ur { grid-area: 1 / 3; border-right-width: var(--lw); border-bottom-width: var(--lw); }
-.ln-alley { grid-area: 3 / 1 / 4 / -1; border-top-width: var(--lw); border-bottom-width: var(--lw); }
-.box { padding: calc(var(--m) * 0.4) calc(var(--m) * 0.45); min-width: 0; }
-.box-q { grid-area: 2 / 2; border-left: var(--lw) solid var(--line); }
-.box-a { grid-area: 2 / 3; border-right: var(--lw) solid var(--line); }
-.net {
-  grid-area: 1 / 2 / 4 / 4;
-  justify-self: center;
-  position: relative;
-  margin-bottom: calc(var(--m) * -0.914);
-  width: calc(var(--lw) * 1.5);
-  background: var(--line);
-  box-shadow: 0 0 0 calc(var(--lw) * 0.9) rgba(12, 28, 46, 0.32);
-}
-.net::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: calc(var(--m) * 0.22);
-  height: calc(var(--m) * 0.22);
-  transform: translate(-50%, 50%);
-  background: #1B2A3B;
-  border-radius: 1px;
-}
-.runoff {
-  grid-area: 4 / 2 / 5 / 4;
-  margin: 0;
-  padding: calc(var(--m) * 1.3) 0 calc(var(--m) * 0.6);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.86);
-  max-width: 40rem;
-}
-.who { margin: 0 0 0.6rem; font-size: 0.9375rem; color: rgba(255, 255, 255, 0.78); }
-.ask {
-  margin: 0 0 1.25rem;
-  font-stretch: 72%;
-  font-weight: 650;
-  font-size: clamp(1.5rem, 1.1vw + 1rem, 2rem);
-  line-height: 1.12;
-  text-wrap: balance;
-}
-.call { margin: 0; font-size: 0.875rem; color: rgba(255, 255, 255, 0.86); }
-.call code { font-size: 1em; overflow-wrap: anywhere; }
-.result { font-size: 1rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
-.result p { margin: 0 0 0.5rem; }
-.result .lead {
-  font-stretch: 72%;
-  font-weight: 650;
-  font-size: clamp(1.375rem, 0.9vw + 1rem, 1.75rem);
-  line-height: 1.15;
-  margin-bottom: 0.75rem;
-}
-.surfaces { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0 0 0.5rem; padding: 0; list-style: none; }
-.surfaces li { display: inline-flex; align-items: center; gap: 0.45rem; }
-.mark { width: 0.7rem; height: 0.7rem; border-radius: 1px; flex: none; }
-.mark-hard { background: var(--mark-hard); }
-.mark-clay { background: var(--mark-clay); }
-.mark-grass { background: var(--mark-grass); }
-.result .note, .result .credit { font-size: 0.875rem; color: rgba(255, 255, 255, 0.86); }
-.result .credit { margin-top: 0.75rem; }
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--fg);border-bottom:1px solid var(--line);margin-top:0}
+.stats div{padding:22px 20px 26px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line)}
+.stats div:first-child{padding-left:0}.stats div:last-child{border-right:0}
+.stats b{font:500 clamp(34px,4vw,52px)/1.1 var(--mono);letter-spacing:-.02em}
+.stats small{font-size:14px;color:var(--fg2);line-height:1.4}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(2){border-right:0}.stats div:nth-child(3){padding-left:0}.stats div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 
-/* The one moment of motion: the answer comes back over the net. */
-@media (prefers-reduced-motion: no-preference) {
-  .box-a > * { animation: return 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: 0.45s; }
-  @keyframes return { from { opacity: 0; transform: translateX(-0.9rem); } }
-}
+/* sections */
+section{padding:clamp(64px,9vw,112px) 0 0}
+.head{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(16px,4vw,48px);border-top:1px solid var(--line);padding-top:32px}
+.head .intro{display:flex;flex-direction:column;gap:16px;max-width:44em}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+.body{margin-top:40px;margin-left:calc(200px + clamp(16px,4vw,48px))}
+@media(max-width:760px){.body{margin-left:0}}
 
-/* Upright court on narrow screens: the net runs across, the question above it. */
-@media (max-width: 47.99rem) {
-  .court {
-    --m: calc(100vw / 4.75);
-    grid-template-columns: calc(var(--m) * 0.35) calc(var(--m) * 4.115) 1fr;
-    grid-template-rows: auto auto auto;
-  }
-  .ln-ul, .ln-ur { display: none; }
-  .ln-alley { grid-area: 1 / 3 / 3 / 4; border-top-width: 0; border-bottom-width: 0; border-left-width: var(--lw); }
-  .box { padding: calc(var(--m) * 0.3) calc(var(--m) * 0.25); min-height: calc(var(--m) * 2.6); }
-  .box-q { grid-area: 1 / 2; border-left: var(--lw) solid var(--line); border-right: 0; padding-bottom: calc(var(--m) * 0.45); }
-  .box-a { grid-area: 2 / 2; border-left: var(--lw) solid var(--line); border-right: 0; padding-top: calc(var(--m) * 0.45); }
-  .court::before { grid-area: 1 / 1 / 3 / -1; }
-  .net { grid-area: 2 / 1 / 3 / -1; justify-self: stretch; align-self: start; width: auto; height: calc(var(--lw) * 1.5); margin: 0; transform: translateY(-50%); }
-  .net::after { display: none; }
-  .runoff { grid-area: 3 / 1 / 4 / -1; padding: 1.25rem var(--gutter) 1.5rem; }
-  @media (prefers-reduced-motion: no-preference) {
-    @keyframes return { from { opacity: 0; transform: translateY(-0.6rem); } }
-  }
-}
+/* connect */
+.tabs{display:flex;flex-wrap:wrap;gap:4px 24px;border-bottom:1px solid var(--line)}
+.tab{height:44px;padding:0;background:none;border:0;border-bottom:2px solid transparent;font:13px var(--mono);color:var(--fg3)}
+.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--fg)}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:24px}
+@media(max-width:900px){.panels{grid-template-columns:minmax(0,1fr)}}
+.panel[hidden]{display:none}
+.code{border:1px solid var(--line);border-radius:2px;background:var(--bg)}
+.code header{height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 6px 0 16px;border-bottom:1px solid var(--line)}
+.code header span{font:12px var(--mono);color:var(--fg2)}
+.code .cp{height:32px;padding:0 10px;background:transparent;border:1px solid var(--line2);border-radius:3px;font:12px var(--mono);color:var(--fg)}
+.code pre{padding:18px 16px;font:13px/22px var(--mono)}
+.code p{padding:14px 16px 0;font-size:14px;color:var(--fg2)}
+.note{margin-top:20px;font-size:15px;color:var(--fg2);max-width:46em}
 
-/* Sections */
-.section { padding-top: clamp(3rem, 7vw, 5rem); padding-bottom: 0.5rem; }
-h2 {
-  margin: 0 0 1rem;
-  font-stretch: 70%;
-  font-weight: 720;
-  font-size: clamp(2rem, 2vw + 1.25rem, 2.75rem);
-  line-height: 1.05;
-}
-h3 { margin: 2rem 0 0.5rem; font-stretch: 85%; font-weight: 650; font-size: 1.3125rem; line-height: 1.25; }
-.section p { margin: 0 0 1rem; }
-.muted { color: var(--ink-soft); }
+/* defs */
+.defs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;margin:0}
+@media(max-width:760px){.defs{grid-template-columns:minmax(0,1fr)}}
+.defs div{padding:16px 0;border-top:1px solid var(--line)}
+.defs dt{font:500 14px var(--mono)}
+.defs dd{margin:4px 0 0;font-size:15px;line-height:1.55;color:var(--fg2)}
+.sub{margin:48px 0 16px;display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
-/* Code */
-.snippet { position: relative; margin: 0.5rem 0 1.25rem; }
-.snippet pre {
-  margin: 0;
-  padding: 1rem 5.5rem 1rem 1.125rem;
-  background: var(--ink);
-  color: #E6EBE4;
-  border-radius: 4px;
-  overflow-x: auto;
-  font-size: 0.875rem;
-  line-height: 1.55;
-  tab-size: 2;
-}
-.copy {
-  position: absolute; top: 0.6rem; right: 0.6rem;
-  font: inherit; font-size: 0.8125rem; line-height: 1;
-  padding: 0.45rem 0.7rem;
-  color: #E6EBE4; background: transparent;
-  border: 1px solid rgba(230, 235, 228, 0.35); border-radius: 3px;
-  cursor: pointer;
-}
-.copy:hover { border-color: rgba(230, 235, 228, 0.8); }
-.copy:focus-visible { outline-color: var(--mark-hard); }
-.copy[hidden] { display: none; }
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:13px 16px 13px 0;border-bottom:1px solid var(--line)}
+thead th{font:400 12px/16px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);border-bottom:1px solid var(--fg);padding-top:0}
+td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+td:last-child{color:var(--fg2);padding-right:0}
+tbody tr:hover td{background:var(--sub)}
+td code{font-size:13px;white-space:nowrap;overflow-wrap:normal}
 
-/* Client tabs */
-.tabs { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin: 1.5rem 0 1.25rem; border-bottom: 1px solid var(--rule); }
-.tab {
-  font: inherit; font-size: 1.0625rem; font-weight: 560;
-  padding: 0.6rem 0; margin-bottom: -1px;
-  color: var(--ink-soft); background: none; border: 0;
-  border-bottom: 3px solid transparent;
-  cursor: pointer;
-}
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--hard); }
-.tab:hover { color: var(--ink); }
-.js .panel .panel-title + h3 { margin-top: 0; }
-.no-js .tabs, .js .panel-title { display: none; }
-.no-js .panel[hidden] { display: block; }
-.panel-title { margin: 2rem 0 0.75rem; font-stretch: 85%; font-weight: 700; font-size: 1.5rem; }
+/* evals */
+.evals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+@media(max-width:900px){.evals{grid-template-columns:minmax(0,1fr)}}
+.ev{display:flex;flex-direction:column;gap:14px}
+.ev .row{grid-template-columns:120px minmax(0,1fr) 64px}
+.ev .track{background:var(--line);height:18px}
+.ev .track i{background:var(--fg)}
+.ev .track i.b{background:var(--ball)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font:12px var(--mono);color:var(--fg2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;display:inline-block}
+.box{border:1px solid var(--line);border-radius:2px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
 
-/* Tools and skills: a definition list, two columns on wide screens */
-.defs { display: grid; grid-template-columns: 1fr; gap: 0 3rem; margin: 1.5rem 0 0; }
-.defs div { padding: 0.9rem 0; border-top: 1px solid var(--rule); }
-.defs dt { font-weight: 640; }
-.defs dt code { font-size: 0.95rem; font-weight: 500; color: var(--hard); }
-.defs dd { margin: 0.2rem 0 0; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
-@media (min-width: 52rem) { .defs { grid-template-columns: 1fr 1fr; } }
-
-/* Data table */
-.table-scroll { overflow-x: auto; margin: 1.5rem 0 1.25rem; }
-table { border-collapse: collapse; width: 100%; min-width: 36rem; font-size: 1rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.7rem 1.25rem 0.7rem 0; border-top: 1px solid var(--rule); }
-thead th { border-top: 0; font-weight: 640; font-size: 0.9375rem; color: var(--ink-soft); padding-bottom: 0.5rem; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-td code { color: var(--hard); }
-td:last-child { color: var(--ink-soft); }
-
-/* Credit and footer */
-.credit-block { margin-top: clamp(3rem, 7vw, 5rem); padding-top: 1.5rem; border-top: 3px solid var(--ink); }
-.site-foot { margin-top: clamp(3rem, 7vw, 5rem); background: var(--surround); color: var(--line); }
-.site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; padding-top: 1.75rem; padding-bottom: 2rem; font-size: 1rem; }
-.site-foot p { margin: 0; }
-.site-foot a { color: var(--line); }
-.site-foot :focus-visible { outline-color: var(--line); }
-.sponsor { font-stretch: 85%; font-weight: 600; }
+/* footer */
+.license{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:760px){.license{grid-template-columns:minmax(0,1fr)}}
+footer{margin-top:clamp(64px,9vw,112px);border-top:1px solid var(--fg)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;padding-top:20px;padding-bottom:40px;font:13px var(--mono);color:var(--fg3)}
+footer a{color:var(--fg2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
 </head>
-<body class="no-js">
-<script>document.body.classList.replace('no-js', 'js');</script>
+<body>
 
-<header class="wrap site-head">
-  <a class="wordmark" href="#top" id="top">Open Tennis Data</a>
-  <nav class="site-nav" aria-label="Sections">
-    <a href="#connect">Connect</a>
-    <a href="#tools">Tools</a>
-    <a href="#data">Data</a>
-    <a href="https://github.com/OpenTennisData/opentennisdata">GitHub</a>
-  </nav>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="OpenTennisData home">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#CCFF00" stroke="var(--bg)" stroke-width="2"/><path d="M7 6.5c4.5 4 4.5 15 0 19M25 6.5c-4.5 4-4.5 15 0 19" fill="none" stroke="var(--bg)" stroke-width="2"/></svg>
+      OpenTennisData
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a class="t" href="#data">Data</a>
+      <a class="t" href="#tools">Tools</a>
+      <a class="t" href="#evals">Evals</a>
+      <a class="t" href="https://github.com/OpenTennisData/opentennisdata">GitHub ↗</a>
+      <button class="icon" id="theme" type="button" aria-label="Switch theme">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a class="btn ball" href="#connect">Connect MCP</a>
+    </nav>
+  </div>
 </header>
 
-<main>
-  <div class="wrap intro">
-    <h1>Every tour-level ATP and WTA match since 1968, as tools for AI agents.</h1>
-    <p class="lede measure">A free, open source kit: one dataset for both tours, an MCP server with ten read-only tools, and five skills that keep agents from misreading the data. It works in Claude, ChatGPT, Cursor and any other MCP client.</p>
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <div class="hero-copy">
+        <div class="tags"><span class="tag ball">Preview</span><span class="tag ink">MCP</span><span class="tag">Open source</span><span class="tag">ATP + WTA</span></div>
+        <h1>Every tour-level ATP and WTA match since 1968, as tools for AI agents.</h1>
+        <p class="lede">An open dataset for both tours, an MCP server with ten read-only tools, and five skills that stop agents misreading tennis data. Works in Claude, ChatGPT, Cursor and any other MCP client.</p>
+        <div>
+          <span class="lbl">// endpoint</span>
+          <div class="endpoint" style="margin-top:8px">
+            <span class="dot" aria-hidden="true"></span>
+            <code id="ep">https://mcp.opentennisdata.com/mcp</code>
+            <button class="copy" type="button" data-copy="https://mcp.opentennisdata.com/mcp">Copy</button>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <a class="btn out" href="#connect">Set up your client</a>
+          <a class="btn out" href="https://github.com/OpenTennisData/opentennisdata">View source ↗</a>
+        </div>
+      </div>
+
+      <figure class="ex" style="margin:0" aria-label="Example question answered through the MCP server">
+        <div><span class="lbl">// ask in plain language</span>
+          <p class="ask" style="margin-top:12px"><span class="p">&gt;</span><span>Alcaraz or Sinner: who leads, and on which surface?</span></p></div>
+        <div class="call"><span class="pill">mcp.opentennisdata.com</span><span>→ head_to_head("Alcaraz", "Sinner")</span></div>
+        <div>
+          <p class="lead">Carlos Alcaraz leads Jannik Sinner <span class="n">10–7</span></p>
+          <div class="split" id="h2h"></div>
+        </div>
+        <div class="kv">
+          <span>finals</span><span>5–4</span>
+          <span>best of five</span><span>4–2</span>
+          <span>deciding sets</span><span>5–2</span>
+          <span>retirements</span><span>1, counted as a win, as the tours count it</span>
+        </div>
+        <div><p class="src">Real tool output, shortened: the full result lists all 17 meetings with scores and the Elo forecast before each. Data runs to the 2026 French Open.</p></div>
+      </figure>
+    </div>
   </div>
 
-  <section class="court-band" aria-labelledby="example-title">
-    <h2 id="example-title" class="visually-hidden">An example: one question, and what the tool returns</h2>
-    <div class="court">
-      <div class="court-ln ln-ul" aria-hidden="true"></div>
-      <div class="court-ln ln-ur" aria-hidden="true"></div>
-      <div class="box box-q">
-        <p class="who">You ask</p>
-        <p class="ask">Alcaraz or Sinner: who leads, and on which surface?</p>
-        <p class="call">The agent calls <code>head_to_head(player_a: "Alcaraz", player_b: "Sinner")</code></p>
+  <div class="wrap">
+    <div class="stats" aria-label="Dataset size">
+      <div><span class="lbl">matches</span><b>361,567</b><small>Tour-level singles main draws, 1968 to 2026</small></div>
+      <div><span class="lbl">players</span><b>137,483</b><small>Name, country, birth date, hand, height</small></div>
+      <div><span class="lbl">ranking rows</span><b>5.57M</b><small>Weekly lists, ATP from 1973, WTA from 1984</small></div>
+      <div><span class="lbl">elo ratings</span><b>713,364</b><small>Overall and surface Elo before every match</small></div>
+    </div>
+  </div>
+
+  <section id="connect" aria-labelledby="connect-h">
+    <div class="wrap">
+      <div class="head">
+        <span class="lbl">// connect</span>
+        <div class="intro">
+          <h2 id="connect-h">Connect your client</h2>
+          <p class="muted">Use the hosted server, with nothing to install, or run it on your own machine. Running locally downloads the data once: about 470 MB, unpacked into a 120 MB DuckDB database.</p>
+        </div>
       </div>
-      <div class="box box-a result">
-        <p class="who">The tool returns</p>
-        <p class="lead">Carlos Alcaraz leads Jannik Sinner 10–7.</p>
-        <ul class="surfaces" aria-label="By surface">
-          <li><span class="mark mark-hard" aria-hidden="true"></span>Hard 7–3</li>
-          <li><span class="mark mark-clay" aria-hidden="true"></span>Clay 3–2</li>
-          <li><span class="mark mark-grass" aria-hidden="true"></span>Grass 0–2</li>
-        </ul>
-        <p>Finals 5–4; best of 5 4–2; deciding sets 5–2.</p>
-        <p class="note">1 of the meetings ended in a retirement or default; they count as wins, as the tours count them.</p>
-        <p class="credit">Data: Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta), CC BY-NC-SA 4.0.</p>
+      <div class="body">
+        <div class="tabs" role="tablist" aria-label="Client" id="tabs"></div>
+        <div id="panels"></div>
+        <p class="note">Add the skills too. They are Agent Skills: folders with a <code>SKILL.md</code> playbook. For Claude Code, copy the folders from <a href="https://github.com/OpenTennisData/opentennisdata/tree/main/skills"><code>skills/</code></a> into <code>~/.claude/skills/</code>. In the Claude apps, zip a folder and upload it as a skill.</p>
       </div>
-      <div class="court-ln ln-alley" aria-hidden="true"></div>
-      <div class="net" aria-hidden="true"></div>
-      <p class="runoff">A real answer from the <code>head_to_head</code> tool, shortened: the full result lists all 17 meetings, each with its score and the Elo forecast before the match. The data runs to the 2026 French Open.</p>
     </div>
   </section>
 
-  <section class="wrap section" id="connect" aria-labelledby="connect-title">
-    <h2 id="connect-title">Connect your client</h2>
-    <div class="measure">
-      <p>Use the hosted server, which needs nothing installed, or run it on your machine. On your machine, download the data once first (about 470 MB, unpacked into a 120 MB database):</p>
-    </div>
-    <div class="snippet measure"><pre><code>npx -y opentennisdata sync</code></pre></div>
-
-    <div class="tabs" role="tablist" aria-label="Client">
-      <button class="tab" role="tab" id="tab-code" aria-controls="panel-code" aria-selected="true">Claude Code</button>
-      <button class="tab" role="tab" id="tab-desktop" aria-controls="panel-desktop" aria-selected="false" tabindex="-1">Claude Desktop</button>
-      <button class="tab" role="tab" id="tab-cursor" aria-controls="panel-cursor" aria-selected="false" tabindex="-1">Cursor</button>
-      <button class="tab" role="tab" id="tab-chatgpt" aria-controls="panel-chatgpt" aria-selected="false" tabindex="-1">ChatGPT</button>
-    </div>
-
-    <div class="panel measure" role="tabpanel" id="panel-code" aria-labelledby="tab-code">
-      <p class="panel-title">Claude Code</p>
-      <h3>Hosted</h3>
-      <div class="snippet"><pre><code>claude mcp add --transport http opentennisdata https://mcp.opentennisdata.com/mcp</code></pre></div>
-      <h3>On your machine</h3>
-      <div class="snippet"><pre><code>claude mcp add opentennisdata -- npx -y opentennisdata</code></pre></div>
-    </div>
-
-    <div class="panel measure" role="tabpanel" id="panel-desktop" aria-labelledby="tab-desktop" hidden>
-      <p class="panel-title">Claude Desktop</p>
-      <h3>Hosted</h3>
-      <p>Add a custom connector with this URL:</p>
-      <div class="snippet"><pre><code>https://mcp.opentennisdata.com/mcp</code></pre></div>
-      <h3>On your machine</h3>
-      <p>Add this to <code>claude_desktop_config.json</code>, then restart the app:</p>
-      <div class="snippet"><pre><code>{
-  "mcpServers": {
-    "opentennisdata": {
-      "command": "npx",
-      "args": ["-y", "opentennisdata"]
-    }
-  }
-}</code></pre></div>
-    </div>
-
-    <div class="panel measure" role="tabpanel" id="panel-cursor" aria-labelledby="tab-cursor" hidden>
-      <p class="panel-title">Cursor</p>
-      <h3>Hosted</h3>
-      <p>Add this to <code>~/.cursor/mcp.json</code>, or to <code>.cursor/mcp.json</code> in a project:</p>
-      <div class="snippet"><pre><code>{
-  "mcpServers": {
-    "opentennisdata": {
-      "url": "https://mcp.opentennisdata.com/mcp"
-    }
-  }
-}</code></pre></div>
-      <h3>On your machine</h3>
-      <div class="snippet"><pre><code>{
-  "mcpServers": {
-    "opentennisdata": {
-      "command": "npx",
-      "args": ["-y", "opentennisdata"]
-    }
-  }
-}</code></pre></div>
-    </div>
-
-    <div class="panel measure" role="tabpanel" id="panel-chatgpt" aria-labelledby="tab-chatgpt" hidden>
-      <p class="panel-title">ChatGPT</p>
-      <h3>Hosted</h3>
-      <p>ChatGPT connects to remote servers only. Add a custom connector with this URL:</p>
-      <div class="snippet"><pre><code>https://mcp.opentennisdata.com/mcp</code></pre></div>
-      <p class="muted">To use your own copy, run <code>npx -y opentennisdata serve --http</code> behind HTTPS and give ChatGPT that address instead.</p>
-    </div>
-
-    <h3 id="skills">Add the skills</h3>
-    <div class="measure">
-      <p>The skills are Agent Skills: folders with a <code>SKILL.md</code> playbook and reference files. For Claude Code, copy the folders from <a href="https://github.com/OpenTennisData/opentennisdata/tree/main/skills"><code>skills/</code></a> into <code>~/.claude/skills/</code>. In the Claude apps, zip a folder and upload it as a skill.</p>
+  <section id="tools" aria-labelledby="tools-h">
+    <div class="wrap">
+      <div class="head">
+        <span class="lbl">// tools</span>
+        <div class="intro">
+          <h2 id="tools-h">Ten read-only tools your agent can call</h2>
+          <p class="muted">Every result says when the data behind it is thin, such as statistics the tours never recorded or a sample too small to mean much, and carries the credit for the data.</p>
+        </div>
+      </div>
+      <div class="body">
+        <dl class="defs" id="tool-list"></dl>
+        <div class="sub"><h3>Five skills that teach agents the traps</h3><span class="lbl">// skills</span></div>
+        <dl class="defs" id="skill-list"></dl>
+      </div>
     </div>
   </section>
 
-  <section class="wrap section" id="tools" aria-labelledby="tools-title">
-    <h2 id="tools-title">What your agent can call</h2>
-    <p class="measure">Ten read-only tools. Every result says when the data behind it is thin, such as statistics the tours did not record or a sample too small to mean much, and carries the credit for the data.</p>
-    <dl class="defs">
-      <div><dt><code>search_players</code></dt><dd>Finds a player and their id. ATP and WTA ids overlap, so each id carries its tour.</dd></div>
-      <div><dt><code>player_profile</code></dt><dd>Career record by surface, level and year, titles, and ranking and Elo peaks.</dd></div>
-      <div><dt><code>head_to_head</code></dt><dd>Every meeting, tallied by surface and level, with the Elo forecast before each match.</dd></div>
-      <div><dt><code>player_matches</code></dt><dd>A player's matches, filtered by opponent, dates, surface, level or round, with serve and return statistics on request.</dd></div>
-      <div><dt><code>surface_splits</code></dt><dd>Each surface measured against the player's own baseline and the tour average, for a career or the last 52 weeks.</dd></div>
-      <div><dt><code>ranking_history</code></dt><dd>A player's ranking over time, or the top players on any date.</dd></div>
-      <div><dt><code>tournament_draw</code></dt><dd>One edition's draw, round by round, with the event's past champions.</dd></div>
-      <div><dt><code>elo</code></dt><dd>Elo ratings on any date, peaks and best 52 weeks, and calibrated win chances between two players.</dd></div>
-      <div><dt><code>data_coverage</code></dt><dd>Where the data ends, and which columns are filled for which years.</dd></div>
-      <div><dt><code>run_sql</code></dt><dd>One read-only SELECT on the database, with row and time limits.</dd></div>
-    </dl>
-
-    <h3>And how to read the results</h3>
-    <p class="measure">Five skills teach an agent the traps in tennis data before it answers.</p>
-    <dl class="defs">
-      <div><dt><code>data-integrity-guardrails</code></dt><dd>Empty is not zero, walkovers are not matches, small samples are said to be small, and the two tours stay apart.</dd></div>
-      <div><dt><code>match-dossier</code></dt><dd>A pre-match brief: form, surface splits, serve and return, head to head and the Elo forecast.</dd></div>
-      <div><dt><code>surface-specialist-analysis</code></dt><dd>Judges a specialist against their own baseline and the tour, not by raw win rate.</dd></div>
-      <div><dt><code>elo-and-upset-finder</code></dt><dd>Finds upsets by Elo forecast and by ranking gap, and the runs that beat one favourite after another.</dd></div>
-      <div><dt><code>prime-versus-prime</code></dt><dd>Compares two players at their peaks, within one tour, surface by surface.</dd></div>
-    </dl>
+  <section id="data" aria-labelledby="data-h">
+    <div class="wrap">
+      <div class="head">
+        <span class="lbl">// data</span>
+        <div class="intro">
+          <h2 id="data-h">One database for both tours</h2>
+          <p class="muted">Tour-level singles main draws from the start of the Open era. Download Parquet files or a single DuckDB database from the <a href="https://github.com/OpenTennisData/opentennisdata/releases">dated releases</a>, or query it through the tools.</p>
+        </div>
+      </div>
+      <div class="body">
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col">Table</th><th scope="col" class="num">Rows</th><th scope="col">What it holds</th></tr></thead>
+            <tbody id="tables"></tbody>
+          </table>
+        </div>
+        <p class="note">The data runs to the 2026 French Open. Its source, Jeff Sackmann's <code>tennis_atp</code> and <code>tennis_wta</code> repositories, has been offline since September 2026, so this build uses an archive of them from June 2026.</p>
+      </div>
+    </div>
   </section>
 
-  <section class="wrap section" id="data" aria-labelledby="data-title">
-    <h2 id="data-title">The data</h2>
-    <p class="measure">Tour-level singles main draws on both tours, from the start of the Open era. Download it as Parquet files or one DuckDB database from the <a href="https://github.com/OpenTennisData/opentennisdata/releases">dated releases</a>, or query it through the tools.</p>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr><th scope="col">Table</th><th scope="col" class="num">Rows</th><th scope="col">What it holds</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>matches</code></td><td class="num">361,567</td><td>Every match since 1968: score, sets, best-of, how it ended, and serve and return counts where the tours recorded them</td></tr>
-          <tr><td><code>players</code></td><td class="num">137,483</td><td>Name, country, birth date, hand and height</td></tr>
-          <tr><td><code>tournaments</code></td><td class="num">19,039</td><td>Each edition's level, surface and draw size, linked across years and renames</td></tr>
-          <tr><td><code>rankings</code></td><td class="num">5,573,852</td><td>Weekly lists, ATP from 1973 and WTA from 1984</td></tr>
-          <tr><td><code>elo_ratings</code></td><td class="num">713,364</td><td>Overall and surface Elo before every match, with a calibrated forecast</td></tr>
-          <tr><td><code>coverage</code></td><td class="num">27,331</td><td>How complete each column is, by tour, year and level</td></tr>
-        </tbody>
-      </table>
+  <section id="evals" aria-labelledby="evals-h">
+    <div class="wrap">
+      <div class="head">
+        <span class="lbl">// evals</span>
+        <div class="intro">
+          <h2 id="evals-h">Tested on 41 questions, including traps</h2>
+          <p class="muted">Each question is asked with the tools alone and with the tools plus skills, then graded against reference answers checked in the database. Traps are questions the data can't answer, like who would win between prime Serena Williams and prime Novak Djokovic. The right answer says so.</p>
+        </div>
+      </div>
+      <div class="body evals">
+        <div class="ev">
+          <div class="legend"><span><i style="background:var(--fg)"></i>Tools alone</span><span><i style="background:var(--ball)"></i>Tools + skills</span></div>
+          <div id="eval-bars" style="display:flex;flex-direction:column;gap:14px"></div>
+        </div>
+        <div class="box">
+          <span class="lbl">// read with care</span>
+          <p class="muted" style="font-size:15px">These scores come from the project's own latest full run on Claude Opus 5.5: 41 questions written by the project, one run, three grader votes per answer, with the same model answering and grading. The question set and runner are in the repository, so you can run them yourself.</p>
+          <p class="muted" style="font-size:15px">Where the skills help most is analysis: career records next to recent form, and warnings when a sample is small.</p>
+        </div>
+      </div>
     </div>
-    <p class="measure muted">The data runs to the 2026 French Open. Its source, Jeff Sackmann's <code>tennis_atp</code> and <code>tennis_wta</code> repositories, has been offline since September 2026, so this build uses an archive of them from June 2026.</p>
+  </section>
 
-    <div class="credit-block measure">
-      <h2>Credit and license</h2>
-      <p>The match, player and ranking data is by Jeff Sackmann / <a href="https://www.tennisabstract.com/">Tennis Abstract</a>, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. The tables built from it, Elo and coverage included, carry the same license: use and share them with credit, not commercially, and under the same terms.</p>
-      <p>The code, tools and skills are licensed <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>.</p>
+  <section id="license" aria-labelledby="license-h">
+    <div class="wrap">
+      <div class="head">
+        <span class="lbl">// license</span>
+        <div class="intro"><h2 id="license-h">Credit and license</h2></div>
+      </div>
+      <div class="body license">
+        <div class="box">
+          <span class="lbl">data · CC BY-NC-SA 4.0</span>
+          <p class="muted" style="font-size:15px">Match, player and ranking data by Jeff Sackmann / <a href="https://www.tennisabstract.com/">Tennis Abstract</a>, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. The tables built from it, Elo and coverage included, carry the same license: share with credit, not commercially, under the same terms.</p>
+        </div>
+        <div class="box">
+          <span class="lbl">code · Apache 2.0</span>
+          <p class="muted" style="font-size:15px">The MCP server, tools, skills and eval runner are licensed <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>. The figures the guardrails skill quotes from the data stay CC BY-NC-SA 4.0, like the data. Contributions are welcome on GitHub.</p>
+        </div>
+      </div>
     </div>
   </section>
 </main>
 
-<footer class="site-foot">
+<footer>
   <div class="wrap">
-    <p class="sponsor">Open Tennis Data is supported by <a href="https://smashpoint.pro">Smashpoint.pro</a>.</p>
-    <p><a href="https://github.com/OpenTennisData/opentennisdata">Source on GitHub</a></p>
+    <span>opentennisdata.com · mcp.opentennisdata.com</span>
+    <span>Supported by <a href="https://smashpoint.pro">Smashpoint.pro</a> · <a href="https://github.com/OpenTennisData/opentennisdata">Source on GitHub</a></span>
   </div>
 </footer>
 
 <script>
-(() => {
-  // Client tabs: arrow keys move between tabs, as the ARIA tabs pattern expects.
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const select = tab => {
-    for (const t of tabs) {
-      const on = t === tab;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
-    }
-  };
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => select(tab));
-    tab.addEventListener('keydown', e => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      const to = step ? tabs[(i + step + tabs.length) % tabs.length]
-        : e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs[tabs.length - 1] : null;
-      if (to) { e.preventDefault(); select(to); to.focus(); }
-    });
-  });
+{
+const EP = 'https://mcp.opentennisdata.com/mcp';
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const local = '{\n  "mcpServers": {\n    "opentennisdata": {\n      "command": "npx",\n      "args": ["-y", "opentennisdata"]\n    }\n  }\n}';
 
-  // Copy buttons on code snippets.
-  if (navigator.clipboard) {
-    for (const block of document.querySelectorAll('.snippet')) {
-      const button = document.createElement('button');
-      button.className = 'copy';
-      button.type = 'button';
-      button.textContent = 'Copy';
-      button.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(block.querySelector('code').textContent);
-          button.textContent = 'Copied';
-        } catch {
-          button.textContent = 'Copy failed';
-        }
-        setTimeout(() => { button.textContent = 'Copy'; }, 1800);
-      });
-      block.append(button);
-    }
-  }
+const h2h = [['Hard',7,3,'--hard'],['Clay',3,2,'--clay'],['Grass',0,2,'--grass']];
+document.getElementById('h2h').innerHTML = h2h.map(([s,w,l,c]) =>
+  `<div class="row"><span>${s}</span><div class="track" aria-hidden="true"><i style="width:${w/10*100}%;background:var(${c})"></i><i class="l" style="width:${l/10*100}%;background:var(${c})"></i></div><span class="v">${w}–${l}</span></div>`).join('');
 
-})();
+const clients = [
+  {id:'code', name:'claude code', hosted:{t:'bash', c:`claude mcp add --transport http \\\n  opentennisdata ${EP}`}, local:{t:'bash', c:'npx -y opentennisdata sync\nclaude mcp add opentennisdata -- npx -y opentennisdata'}},
+  {id:'desktop', name:'claude desktop', hosted:{t:'connector url', c:EP, p:'Settings → Connectors → Add custom connector, then paste:'}, local:{t:'claude_desktop_config.json', c:local, p:'Run npx -y opentennisdata sync once, add this, then restart the app:'}},
+  {id:'cursor', name:'cursor', hosted:{t:'~/.cursor/mcp.json', c:`{\n  "mcpServers": {\n    "opentennisdata": {\n      "url": "${EP}"\n    }\n  }\n}`}, local:{t:'~/.cursor/mcp.json', c:local}},
+  {id:'chatgpt', name:'chatgpt', hosted:{t:'connector url', c:EP, p:'ChatGPT connects to remote servers only. Add a custom connector with:'}, local:{t:'bash', c:'npx -y opentennisdata serve --http', p:'To use your own copy, serve it behind HTTPS and give ChatGPT that address:'}},
+];
+const card = (label,o) => `<div class="code"><header><span>${label} · ${o.t}</span><button class="cp" type="button" data-copy="${esc(o.c).replace(/"/g,'&quot;')}">Copy</button></header>${o.p?`<p>${esc(o.p)}</p>`:''}<pre><code>${esc(o.c)}</code></pre></div>`;
+document.getElementById('tabs').innerHTML = clients.map((c,i) =>
+  `<button class="tab" role="tab" id="tab-${c.id}" aria-controls="panel-${c.id}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${c.name}</button>`).join('');
+document.getElementById('panels').innerHTML = clients.map((c,i) =>
+  `<div class="panel panels" role="tabpanel" id="panel-${c.id}" aria-labelledby="tab-${c.id}" ${i?'hidden':''}>${card('hosted',c.hosted)}${card('on your machine',c.local)}</div>`).join('');
+
+const tools = [
+  ['search_players','Finds a player and their id. ATP and WTA ids overlap, so each id carries its tour.'],
+  ['player_profile','Career record by surface, level and year, titles, and ranking and Elo peaks.'],
+  ['head_to_head','Every meeting, tallied by surface and level, with finals, deciding sets, the current run of wins and the Elo forecast before each match.'],
+  ['player_matches','A player\'s matches filtered by opponent, dates, surface, level, round or opponent rank, with W–L and deciding-set totals, each match\'s season, and serve and return stats on request.'],
+  ['surface_splits','Each surface against the player\'s own baseline and the tour average, for a career or the last 52 weeks.'],
+  ['ranking_history','A player\'s ranking over time, or the top players on any date.'],
+  ['tournament_draw','One edition\'s draw, round by round, with the event\'s past champions.'],
+  ['elo','Elo on any date, peaks and best 52 weeks, calibrated win chances, and whether two players ever met.'],
+  ['data_coverage','Where the data ends, and which columns are filled for which years.'],
+  ['run_sql','One read-only SELECT on the database, with row and time limits.'],
+];
+const skills = [
+  ['data-integrity-guardrails','Empty is not zero, walkovers are not matches, small samples are called small, the two tours stay apart, and when the data can\'t answer, the answer says so.'],
+  ['match-dossier','A pre-match brief: form, career and recent surface records, serve and return, head to head and the Elo forecast.'],
+  ['surface-specialist-analysis','Judges a specialist against their own baseline and the tour, not by raw win rate.'],
+  ['elo-and-upset-finder','Finds upsets by Elo forecast and ranking gap, and the runs that beat one favourite after another.'],
+  ['prime-versus-prime','Compares two players at their peaks, within one tour, surface by surface.'],
+];
+const dl = a => a.map(([k,v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+document.getElementById('tool-list').innerHTML = dl(tools);
+document.getElementById('skill-list').innerHTML = dl(skills);
+
+const tables = [
+  ['matches','361,567','Every match since 1968: score, sets, best-of, how it ended, and serve and return counts where the tours recorded them'],
+  ['players','137,483','Name, country, birth date, hand and height'],
+  ['tournaments','19,039','Each edition\'s level, surface and draw size, linked across years and renames'],
+  ['rankings','5,573,852','Weekly lists, ATP from 1973 and WTA from 1984'],
+  ['elo_ratings','713,364','Overall and surface Elo before every match, with a calibrated forecast'],
+  ['coverage','27,331','How complete each column is, by tour, year and level'],
+];
+document.getElementById('tables').innerHTML = tables.map(([t,n,d]) => `<tr><td><code>${t}</code></td><td class="num">${n}</td><td>${esc(d)}</td></tr>`).join('');
+
+const evals = [['Facts',20,20,20],['Traps',10,10,10],['Analysis',11,9,10],['All',41,39,40]];
+document.getElementById('eval-bars').innerHTML = evals.map(([k,n,a,b]) =>
+  `<div style="display:flex;flex-direction:column;gap:6px"><div class="row"><span>${k}</span><div class="track"><i style="width:${a/n*100}%"></i></div><span class="v">${a}/${n}</span></div><div class="row"><span class="sr">${k} with skills</span><span aria-hidden="true"></span><div class="track"><i class="b" style="width:${b/n*100}%"></i></div><span class="v">${b}/${n}</span></div></div>`).join('');
+
+// tabs
+const tabs = [...document.querySelectorAll('[role=tab]')];
+const pick = t => tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
+tabs.forEach((t,i) => {
+  t.addEventListener('click', () => pick(t));
+  t.addEventListener('keydown', e => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (d) { const n = tabs[(i+d+tabs.length)%tabs.length]; pick(n); n.focus(); e.preventDefault(); } });
+});
+
+// copy
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const old = b.textContent;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; }
+  setTimeout(() => b.textContent = old, 1600);
+});
+
+// theme (the saved choice is applied in <head>, before the page paints)
+const root = document.documentElement;
+document.getElementById('theme').addEventListener('click', () => {
+  const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('otd-theme', root.dataset.theme); } catch {}
+});
+}
 </script>
 </body>
 </html>

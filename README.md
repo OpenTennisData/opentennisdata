@@ -315,10 +315,11 @@ answers of every run. In the run above, every grader verdict was unanimous but o
 ## The landing page
 
 [`site/`](site) is the static page for opentennisdata.com: what the kit is, the client
-set-up, the tools, skills and data, the credit and the license, with the sponsor line
-in the footer. It makes no third-party requests (the Archivo font is self-hosted, SIL
+set-up, the tools, skills and data, the eval scores, the credit and the license, with
+the sponsor line in the footer. It has light and dark themes and a theme switch. It
+makes no third-party requests (IBM Plex Sans and IBM Plex Mono are self-hosted, SIL
 OFL 1.1). It is not deployed, and its set-up snippets assume the npm package and the
-hosted server are live.
+hosted server are live: until they are, the page carries a Preview tag.
 
 ## Development
 
