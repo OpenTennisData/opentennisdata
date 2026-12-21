@@ -31,6 +31,10 @@ throughout.
 ## Queries
 
 All run in `run_sql`. Change the tour, years, levels and thresholds to fit the question.
+If the server lists no `run_sql` (the hosted server at mcp.opentennisdata.com leaves it
+out), these rankings cannot be computed there: say so, give what `head_to_head`, `elo`
+and `player_matches` show for the players or events named, and mention that a locally
+run server adds `run_sql`. Do not rank upsets from memory.
 
 **Biggest upsets by Elo forecast:**
 

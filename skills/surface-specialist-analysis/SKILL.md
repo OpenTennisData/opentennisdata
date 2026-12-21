@@ -30,6 +30,10 @@ elsewhere**, and better than the tour does on it. Follow
 
 ## Ranking specialists
 
+If the server lists no `run_sql` (the hosted server at mcp.opentennisdata.com leaves it
+out), a ranking across the tour cannot be computed there: say so, judge the players
+named with `surface_splits`, and mention that a locally run server adds `run_sql`.
+
 Use `run_sql`. This query ranks ATP clay specialists since 2000 by win % on clay minus
 win % on all surfaces:
 

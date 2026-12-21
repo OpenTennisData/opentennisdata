@@ -92,7 +92,7 @@ skill.
 | `tournament_draw` | One edition's draw by round, with the event's past champions; editions linked across renames |
 | `elo` | Ratings on a date, peaks, best 52 weeks, Elo top N, and calibrated win chances between two players, Bo3 and Bo5 |
 | `data_coverage` | Where the data ends, which columns are filled for which years, the schema and code tables |
-| `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row and time limits |
+| `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row and time limits. Local server only: the hosted server leaves it out |
 
 Every result carries `coverage_notes` when the answer rests on thin data (missing
 statistics, small samples, sparse ranking years) and the credit line for the data.
@@ -153,14 +153,15 @@ Streamable HTTP at `/mcp` and a health check at `/health`.
 | Variable | Default | Meaning |
 |---|---|---|
 | `OPENTENNISDATA_RATE_LIMIT` | 60 | Requests per minute per caller |
-| `OPENTENNISDATA_TRUST_PROXY` | off | `1` to take the caller from `X-Forwarded-For` behind a proxy |
-| `OPENTENNISDATA_HOSTED_SQL` | on | `off` removes `run_sql` |
+| `OPENTENNISDATA_TRUST_PROXY` | off | `1` behind one load balancer: the caller is the last `X-Forwarded-For` entry, the one it adds |
+| `OPENTENNISDATA_HOSTED_SQL` | on | `off` removes `run_sql`, and the server's instructions then say it has none |
 | `OPENTENNISDATA_SQL_ROWS` | 500 | Row cap for `run_sql` |
 | `OPENTENNISDATA_SQL_TIMEOUT_MS` | 5000 | Time limit for `run_sql` |
 
 The database opens read-only, with external file and network access off, community
 extensions off, a 1 GB memory cap and the configuration locked. `run_sql` accepts one
-SELECT statement.
+SELECT statement. The hosted server at `mcp.opentennisdata.com` runs with
+`OPENTENNISDATA_HOSTED_SQL=off`, so it has nine tools.
 
 The [`Dockerfile`](Dockerfile) builds an image with the database baked in, serving on
 port 8080 as a non-root user, with a health check:
@@ -239,6 +240,9 @@ three grader votes per answer):
 | All (41) | 39/41 (95%) | 40/41 (98%) |
 | Tool calls per question | 1.7 | 3.5 |
 | Cost of the answers | $2.81 | $3.92 |
+
+These scores are for the local server, with `run_sql`: 10 of the 41 answers in each
+condition used it. The hosted server leaves `run_sql` out and has not been measured.
 
 The skills matter most on analysis. In the first full run, on 20 December, answers with
 tools alone missed three analyses the skills caught: that Federer and Sinner never met,

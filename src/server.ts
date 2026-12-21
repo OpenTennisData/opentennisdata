@@ -161,7 +161,7 @@ const out = (shape: Record<string, z.ZodType>) =>
 
 // ── Server ──────────────────────────────────────────────────────────────────
 
-const INSTRUCTIONS = `Open Tennis Data: ATP and WTA tour-level singles since 1968 (Grand Slams, Masters / WTA 1000, other tour events, the finals, Olympics, Davis / BJK Cup), with serve and return statistics, weekly rankings, Elo ratings and a coverage table. Source: Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta), CC BY-NC-SA 4.0: credit it when you use the data.
+const instructions = (sql: boolean) => `Open Tennis Data: ATP and WTA tour-level singles since 1968 (Grand Slams, Masters / WTA 1000, other tour events, the finals, Olympics, Davis / BJK Cup), with serve and return statistics, weekly rankings, Elo ratings and a coverage table. Source: Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta), CC BY-NC-SA 4.0: credit it when you use the data.
 
 - The data stops at a fixed date (data_coverage says which). Say "as of <that date>" for rankings, form and records; never present it as live.
 - Player ids carry their tour ('atp:104925', 'wta:216347'): ATP and WTA ids overlap. Tools take a name or an id; a name that fits several players is refused with the candidates.
@@ -170,8 +170,10 @@ const INSTRUCTIONS = `Open Tennis Data: ATP and WTA tour-level singles since 196
 - Serve and return statistics: ATP from 1991, WTA from 2003 (partial until 2016; WTA service-game counts, which hold and break rates need, mostly start in 2015). A missing statistic is missing, never zero. Each result's coverage_notes say what its numbers rest on: pass them on.
 - ATP and WTA Elo ratings are separate scales, and the tours never meet: no rating, dominance measure, win chance or verdict compares a man with a woman.
 - When the data cannot answer a question, say so and why, then offer what it can compute. Do not fill the gap with general knowledge or a guess.
-- Take records and counts from a tool's totals or a SQL count, not by counting listed matches (lists are paged; player_matches totals the W-L and deciding sets of the whole filtered set), and check that the parts you quote add up to the totals you quote.
-- run_sql takes read-only DuckDB SQL for anything the other tools do not cover; data_coverage with include_schema lists the tables, columns and codes.`;
+- Take records and counts from a tool's totals${sql ? ' or a SQL count' : ''}, not by counting listed matches (lists are paged; player_matches totals the W-L and deciding sets of the whole filtered set), and check that the parts you quote add up to the totals you quote.
+${sql
+  ? '- run_sql takes read-only DuckDB SQL for anything the other tools do not cover; data_coverage with include_schema lists the tables, columns and codes.'
+  : '- This server has no run_sql. A question that needs a query across many players or matches (league tables, the biggest upsets, specialists ranked across a tour) cannot be answered here: say so, give what the other tools show for the players named, and mention that a locally run Open Tennis Data server adds run_sql.'}`;
 
 export interface ServerOptions {
   /** Offer run_sql (default true). */
@@ -182,9 +184,10 @@ export interface ServerOptions {
 }
 
 export function createServer(opts: ServerOptions = {}): McpServer {
+  const sql = opts.sql !== false;
   const server = new McpServer(
     { name: 'opentennisdata', version: VERSION, title: 'Open Tennis Data' },
-    { instructions: INSTRUCTIONS },
+    { instructions: instructions(sql) },
   );
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
@@ -580,7 +583,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
   // ── 9. data_coverage ──
   server.registerTool('data_coverage', {
     title: 'Data coverage',
-    description: 'What the data holds and how complete it is: version, source, build date, the last match and ranking per tour, row counts, license, the Elo method, and the measured share of filled values per column by tour and decade (or year). include_schema adds every table and column, the codes (category, level, round, entry, outcome) and column notes, for writing run_sql queries. Check it before trusting a statistic from an early era.',
+    description: `What the data holds and how complete it is: version, source, build date, the last match and ranking per tour, row counts, license, the Elo method, and the measured share of filled values per column by tour and decade (or year). include_schema adds every table and column, the codes (category, level, round, entry, outcome) and column notes${sql ? ', for writing run_sql queries' : ''}. Check it before trusting a statistic from an early era.`,
     inputSchema: {
       table: z.enum(['matches', 'players', 'rankings']).default('matches'),
       tour: tourIn,
@@ -645,7 +648,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
   }));
 
   // ── 10. run_sql ──
-  if (opts.sql !== false) {
+  if (sql) {
     const maxCap = opts.sqlMaxRows ?? 1000;
     const timeoutMs = opts.sqlTimeoutMs ?? 10_000;
     server.registerTool('run_sql', {

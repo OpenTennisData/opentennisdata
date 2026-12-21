@@ -42,6 +42,27 @@ test('the ten tools are there, read-only', { skip }, async () => {
   for (const t of tools) assert.equal(t.annotations?.readOnlyHint, true, t.name);
 });
 
+test('without run_sql (the hosted set-up) nothing mentions it', { skip }, async () => {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await createServer({ sql: false }).connect(a);
+  const c = new Client({ name: 'test', version: '0' });
+  await c.connect(b);
+  try {
+    const { tools } = await c.listTools();
+    assert.equal(tools.length, 9);
+    assert.ok(!tools.some(t => t.name === 'run_sql'));
+    for (const t of tools) assert.doesNotMatch(t.description ?? '', /run_sql/, t.name);
+    const text = c.getInstructions() ?? '';
+    assert.match(text, /This server has no run_sql/);
+    assert.doesNotMatch(text, /run_sql takes/);
+    assert.doesNotMatch(text, /SQL count/);
+  } finally {
+    await c.close();
+  }
+  // The default server still offers it and says so.
+  assert.match(client.getInstructions() ?? '', /run_sql takes read-only DuckDB SQL/);
+});
+
 test('Federer: 1251-275, 103 titles', { skip }, async () => {
   const r = await call('player_profile', { player: 'Roger Federer' });
   assert.equal(r.data.player.player_id, 'atp:103819');

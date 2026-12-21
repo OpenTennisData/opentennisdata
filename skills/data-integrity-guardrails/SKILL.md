@@ -86,6 +86,10 @@ differs from official records.
 
 ## Writing SQL with run_sql
 
+Only when the server lists `run_sql`: the hosted server at mcp.opentennisdata.com leaves
+it out. Without it, a question that needs a custom query cannot be answered on that
+server: say so, as rule 9 asks, give what the other tools show, and do not estimate.
+
 - Use `player_matches` for anything per player. It holds every match twice, once from
   each side.
 - Filter `outcome <> 'walkover'` for W-L; filter `has_stats` (or `has_game_stats`)
