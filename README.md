@@ -213,8 +213,9 @@ answers plus under $0.10 for grading, and projected about $6.40 for the full set
 full run cost $6.84 for the 82 answers, about $0.50 for a grading pass and $1.53 for
 one with three votes. Asking the 10 traps again in both conditions, with three votes,
 cost $1.75, the second full run with three votes $8.26 ($6.73 of it answers), and
-asking its two missed questions again in both conditions $0.86, and Swiatek–Gauff once
-more with tools alone $0.20.
+asking its two missed questions again in both conditions $0.86, Swiatek–Gauff once
+more with tools alone $0.20, and Swiatek–Gauff in both conditions after the last fix
+$0.55.
 
 ```bash
 npm run eval
@@ -292,7 +293,15 @@ the scouting checklist that asks for them lives in the match-dossier skill, so t
 the gap the skills close rather than a tool error. Since then `head_to_head` states the
 current run of wins, oldest first, with each meeting named by season and round, and the
 question's reference answer lists those meetings and the clay records, so the grader
-can catch a wrong round or year. Not asked again since.
+can catch a wrong round or year. Asked again in both conditions after that change (21
+December, three votes), the skills answer passed and the tools-alone answer failed for
+the same reason as before, the missing career clay records (no grader vote passed it).
+Both answers named every meeting by its right season and round; the skills answer listed
+Gauff's run of four in date order, all in straight sets, as the data has it. Checked
+against the data, the figures in both answers were right but for one slip the grader
+missed: the skills answer said Swiatek retired against Ann Li in Madrid 2026 in the
+second round, her first match, but that was her second match, in the round of 32, after
+a win over Daria Snigur.
 
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every
@@ -351,6 +360,6 @@ The Apache license does not cover the data. The figures the guardrails skill quo
 from the data (`skills/data-integrity-guardrails/references/`) are CC BY-NC-SA 4.0,
 like the data.
 
-Open Tennis Data is supported by Smashpoint. It is an
-independent project: nothing flows from it into the Smashpoint product, and the tools'
+Open Tennis Data is supported by [Smashpoint.pro](https://smashpoint.pro). It is an
+independent project: nothing flows from it into the Smashpoint.pro product, and the tools'
 answers carry no sponsor content.
