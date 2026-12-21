@@ -7,7 +7,7 @@ import { VERSION, createServer, database } from './server.js';
 //
 // Limits (environment):
 //   OPENTENNISDATA_RATE_LIMIT   requests per minute per caller (default 60)
-//   OPENTENNISDATA_TRUST_PROXY  "1" to take the caller from X-Forwarded-For (behind a load balancer)
+//   OPENTENNISDATA_TRUST_PROXY  "1" behind one load balancer: the caller is the last X-Forwarded-For entry
 //   OPENTENNISDATA_HOSTED_SQL   "off" to leave run_sql out
 //   OPENTENNISDATA_SQL_ROWS     run_sql row cap (default 500)
 //   OPENTENNISDATA_SQL_TIMEOUT_MS  run_sql time limit (default 5000)
@@ -86,11 +86,16 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   try { return JSON.parse(text); } catch { throw new Error('Body is not valid JSON.'); }
 }
 
-function callerOf(req: IncomingMessage, trustProxy: boolean): string {
+/**
+ * The caller's address, for the rate limit. Behind one load balancer
+ * (OPENTENNISDATA_TRUST_PROXY=1) it is the last X-Forwarded-For entry, the one
+ * the load balancer added: earlier entries come from the client and can be forged.
+ */
+export function callerOf(req: Pick<IncomingMessage, 'headers' | 'socket'>, trustProxy: boolean): string {
   if (trustProxy) {
     const fwd = req.headers['x-forwarded-for'];
-    const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();
-    if (first) return first;
+    const last = (Array.isArray(fwd) ? fwd.join(',') : fwd ?? '').split(',').map(s => s.trim()).filter(Boolean).at(-1);
+    if (last) return last;
   }
   return req.socket.remoteAddress ?? 'unknown';
 }
