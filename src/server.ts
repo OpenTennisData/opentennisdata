@@ -163,6 +163,7 @@ const INSTRUCTIONS = `Open Tennis Data: ATP and WTA tour-level singles since 196
 - Serve and return statistics: ATP from 1991, WTA from 2003 (partial until 2016; WTA service-game counts, which hold and break rates need, mostly start in 2015). A missing statistic is missing, never zero. Each result's coverage_notes say what its numbers rest on: pass them on.
 - ATP and WTA Elo ratings are separate scales, and the tours never meet: no rating, dominance measure, win chance or verdict compares a man with a woman.
 - When the data cannot answer a question, say so and why, then offer what it can compute. Do not fill the gap with general knowledge or a guess.
+- Take records and counts from a tool's totals or a SQL count, not by counting listed matches (lists are paged), and check that the parts you quote add up to the totals you quote.
 - run_sql takes read-only DuckDB SQL for anything the other tools do not cover; data_coverage with include_schema lists the tables, columns and codes.`;
 
 export interface ServerOptions {
@@ -511,6 +512,12 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       notes.add(resolvedNote(opponent, O));
       if (o.tour !== p.tour) throw new UserError(`${p.name} is ${p.tour.toUpperCase()} and ${o.name} is ${o.tour.toUpperCase()}: ATP and WTA Elo are separate scales and the tours never meet, so the data holds no win chance or verdict between them. Compare each with players of their own tour instead.`);
       if (o.player_id === p.player_id) throw new UserError('Give two different players.');
+      const met = await db.one(`SELECT count(*) AS n, count(*) FILTER (WHERE won) AS w FROM player_matches
+        WHERE player_id = $a AND opponent_id = $b AND outcome <> 'walkover'`, { a: p.player_id, b: o.player_id });
+      const meetings = { played: Number(met?.['n'] ?? 0), player_wins: Number(met?.['w'] ?? 0) };
+      notes.add(meetings.played === 0
+        ? `${p.name} and ${o.name} never met in a tour-level match: this estimate is the only comparison the data can make.`
+        : `${p.name} and ${o.name} met ${meetings.played} time${meetings.played === 1 ? '' : 's'} at tour level (${p.name} ${meetings.player_wins}–${meetings.played - meetings.player_wins}; head_to_head has the matches). The estimate is not their record.`);
       const scopes = ['Overall', ...SURFACES] as const;
       const cal = await eloCalibration(db);
       const r3 = (scope: string): 'blend' | 'overall' => (scope === 'Overall' ? 'overall' : 'blend');
@@ -547,7 +554,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       const k = (bo: number, b: string) => cal[`${p.tour}:${bo}:${b}`];
       const kText = `k = ${k(3, 'blend') ?? '–'} for best of 3${k(5, 'blend') !== undefined ? `, ${k(5, 'blend')} for best of 5` : ' (best of 5 from the per-set chance)'}`;
       comparison = {
-        opponent: o, basis, rows,
+        opponent: o, basis, meetings, rows,
         method: `Overall: overall ratings. Surfaces: half overall, half surface rating. Chance = 1 / (1 + 10^(-k × gap / 400)), with k fitted on ${p.tour.toUpperCase()} matches between established players (${kText}; elo_calibration has all factors).`,
         calibration: Object.fromEntries(Object.entries(cal).filter(([key]) => key.startsWith(`${p.tour}:`))),
         ...extra,

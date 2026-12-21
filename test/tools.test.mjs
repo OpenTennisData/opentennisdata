@@ -140,6 +140,8 @@ test('Elo: Sinner tops the ATP list; cross-tour comparison refused; estimate lab
   assert.equal(cross.isError, true);
   assert.match(cross.text, /no win chance or verdict/, 'the data cannot answer a cross-tour match-up: say so');
   const pvp = await call('elo', { player: 'Federer', opponent: 'Sinner', use_best_52_weeks: true });
+  assert.equal(pvp.data.comparison.meetings.played, 0);
+  assert.ok(pvp.data.coverage_notes.some(x => /never met in a tour-level match/.test(x)), 'say they never met');
   const grass = pvp.data.comparison.rows.find(r => r.scope === 'Grass');
   assert.ok(grass.win_prob_bo5 > grass.win_prob_bo3 && grass.win_prob_bo3 > 0.5);
   assert.ok(pvp.data.coverage_notes.some(n => /estimates from Elo/.test(n)));

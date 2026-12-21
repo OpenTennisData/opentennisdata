@@ -32,7 +32,8 @@ Run these calls; they are independent, so run them together where you can.
 5. **Form.** `player_matches` for each player: the last 10 to 15 matches
    (`since` 12 months before the data's end). Add `opponent_rank_max: 10` for record
    against the top 10. Use `include_stats: true` only if you need the match-level
-   numbers.
+   numbers. For a record over a stretch (this season on the surface, say), call it again
+   with `surface` and `since` and quote its totals; never count a paged list by hand.
 
 ## Write
 
@@ -60,6 +61,9 @@ Lead with the forecast and the two or three things most likely to decide the mat
   Line them up: big server vs weak returner, and so on.
 - **No statistics, no stat claims.** Before 1991 (ATP), and before 2016 (WTA, partial
   from 2003), build the dossier from results, Elo and head to head alone. Say so.
+- **Figures must agree.** This season's record plus the earlier matches in the window
+  must equal the 52-week record; the head-to-head meetings you call a run must be in
+  date order. Check before you write.
 - **The data ends at a fixed date.** Write "as of" it; injuries and results after it
   are not in the data.
 - Close with the credit line: Data: Jeff Sackmann / Tennis Abstract, CC BY-NC-SA 4.0.

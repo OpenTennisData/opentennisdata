@@ -67,6 +67,11 @@ differs from official records.
 - When a tool resolved a name for you ("read as ..."), make sure it is the player the
   user meant. When it refused a name, show the candidates and ask, or pick by context and
   say so.
+- Take a W-L or a count from a tool's totals or a SQL `count`, not by counting the rows
+  of a list: lists are paged and may mix surfaces. Then check that the figures agree:
+  parts you quote (a season, a run of meetings) must add up to the totals you quote, and
+  a run or streak must be in date order. A late-December start date belongs to the next
+  season's event (the United Cup dated 27 December 2024 was played in January 2025).
 - For an early era, call `data_coverage` (with `from_year` / `to_year` or a `column`)
   before you build an argument on a statistic.
 - Elo comes from this project's own calculation (538-style, from these results). Call it

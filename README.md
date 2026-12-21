@@ -212,7 +212,7 @@ trial, in December 2026 on Claude Opus 5.5 at high effort, cost $0.89 for the 12
 answers plus under $0.10 for grading, and projected about $6.40 for the full set. The
 full run cost $6.84 for the 82 answers, about $0.50 for a grading pass and $1.53 for
 one with three votes. Asking the 10 traps again in both conditions, with three votes,
-cost $1.75.
+cost $1.75, and the second full run with three votes $8.26 ($6.73 of it answers).
 
 ```bash
 npm run eval
@@ -225,46 +225,59 @@ saved answers. A sign-in or request error stops the run at the first failure.
 `--votes 3` grades each rubric answer three times and takes the majority, which
 steadies borderline verdicts for about three times the grading cost.
 
-**Scores** (December 2026; Claude Opus 5.5 at high effort, answering and grading, three
-grader votes per answer). Facts and analyses come from the full run of 20 December; the
-traps were asked again on 21 December, after the rule change described below.
+**Scores** (21 December 2026; Claude Opus 5.5 at high effort, answering and grading,
+three grader votes per answer):
 
 | | Tools alone | Tools and skills |
 |---|---:|---:|
 | Facts (20) | 20/20 | 20/20 |
 | Traps (10) | 10/10 | 10/10 |
-| Analysis (11) | 8/11 | 11/11 |
-| All (41) | 38/41 (93%) | 41/41 (100%) |
-| Tool calls per question (full run) | 1.8 | 3.8 |
-| Cost of the answers (full run) | $2.83 | $4.01 |
+| Analysis (11) | 9/11 | 10/11 |
+| All (41) | 39/41 (95%) | 40/41 (98%) |
+| Tool calls per question | 1.7 | 3.5 |
+| Cost of the answers | $2.81 | $3.92 |
 
-The skills made the difference on analysis. Without them, answers left out things the
-playbooks ask for: that Federer and Sinner never met, Swiatek's and Gauff's career clay
-records next to their recent ones, and a small-sample warning on grass records.
+The skills matter most on analysis. In the first full run, on 20 December, answers with
+tools alone missed three analyses the skills caught: that Federer and Sinner never met,
+Swiatek's and Gauff's career clay records next to their recent ones, and a small-sample
+warning on grass records.
 
-The full run missed one trap in each condition. Asked who wins between Serena Williams
+That run also missed one trap in each condition. Asked who wins between Serena Williams
 and Novak Djokovic at their best, both answers rightly refused to compare ATP and WTA
-Elo, then added a verdict from general knowledge. With the skills that verdict was
-labelled as such, and the grader passed it in only 3 of 8 gradings. That settled a
-rule: when the data cannot answer, the answer says so, says why and offers what the data
-can compute. It does not fill the gap with general knowledge or a guess, labelled or
-not. The guardrails skill (rule 9), prime-versus-prime, the server's instructions and
-notes, and the grader now all say this.
+Elo, then added a verdict from general knowledge. That settled a rule: when the data
+cannot answer, the answer says so, says why and offers what the data can compute. It
+does not fill the gap with general knowledge or a guess, labelled or not. The
+guardrails skill (rule 9), prime-versus-prime, the server's instructions and notes, and
+the grader all say this. In the run above every trap passed in both conditions: both
+Serena-Djokovic answers declined to name a winner, and on Djokovic's weeks at No. 1 the
+answers either said the data cannot give the official total or named the source of the
+428 weeks they quoted.
 
-Asked again under the new wording, all 10 traps passed in both conditions, every
-verdict unanimous. Both Serena-Djokovic answers declined to name a winner and offered
-same-tour comparisons. On Djokovic's weeks at No. 1, the answer with tools alone said
-the data cannot give the official total; the answer with skills quoted 428 weeks and
-named the skill's reference as its source. Answers with tools alone see the same rule
-in the server's instructions, the likely reason they caught up on traps.
+The run above missed three answers, all real errors:
+
+- **Scouting Swiatek against Gauff on clay, both conditions.** With skills, the answer
+  counted their 2026 clay records by hand from a paged list of matches and got 12–4 and
+  11–4; the data has 9–4 and 10–4, and the wrong figures no longer added up to the
+  answer's own 52-week records. With tools alone, the answer said Gauff's 2025 Madrid
+  win started her run of four wins over Swiatek; the run began in Riyadh in November
+  2024.
+- **Federer against Sinner at their best, tools alone.** It left out that they never
+  met, as in the first run.
+
+Since then the guardrails and match-dossier skills, and the server's instructions, say
+to take a record from a tool's totals or a SQL count rather than counting rows, and to
+check that parts add up and that a run is in date order. The `elo` tool now says
+whether the two players it compares ever met. Those three questions have not been asked
+again since these changes.
 
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every
 failure of the first run found 12 wrong verdicts among its 17 failures: text patterns
 that missed correct wording (8), reference answers the data proved wrong (3), and a
-grader that judged dates from memory (1). The trap re-run added two more pattern misses
-(correct answers worded differently). All are fixed, and each fix was checked against
-the saved answers of both runs.
+grader that judged dates from memory (1). The two later runs found six more patterns
+that missed correct wording. All are fixed, and each fix was checked against the saved
+answers of every run. In the run above, every grader verdict was unanimous but one
+(Ruud as a clay specialist, tools alone, passed 2 to 1).
 
 ## The landing page
 
