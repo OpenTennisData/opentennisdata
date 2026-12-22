@@ -1,8 +1,15 @@
 {
   "name": "opentennisdata",
   "version": "0.1.0",
-  "private": true,
   "description": "MCP server and agent skills for professional tennis data: ATP and WTA matches, players, rankings and head-to-heads, queried locally with DuckDB.",
+  "homepage": "https://opentennisdata.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OpenTennisData/opentennisdata.git"
+  },
+  "bugs": {
+    "url": "https://github.com/OpenTennisData/opentennisdata/issues"
+  },
   "type": "module",
   "license": "Apache-2.0",
   "bin": {
@@ -26,7 +33,8 @@
     "start": "node dist/cli.js serve",
     "test": "npm run build && node --test 'test/**/*.test.mjs'",
     "eval": "npm run build && node eval/run.mjs",
-    "eval:trial": "npm run build && node eval/run.mjs --only F03,F13,G01,G06,A01,A07 --budget 5"
+    "eval:trial": "npm run build && node eval/run.mjs --only F03,F13,G01,G06,A01,A07 --budget 5",
+    "prepublishOnly": "npm run build"
   },
   "keywords": [
     "tennis",

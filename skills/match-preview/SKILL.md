@@ -1,10 +1,10 @@
 ---
-name: match-dossier
-description: Build a pre-match scouting dossier for two ATP or two WTA players from the Open Tennis Data MCP server, covering form, surface splits for career and the last 52 weeks, serve and return, break points, head to head by surface and an Elo forecast, with small-sample warnings. Use when someone asks to preview, scout or break down a match-up, or asks "who wins X vs Y on clay?".
+name: match-preview
+description: Build a pre-match preview for two ATP or two WTA players from the Open Tennis Data MCP server, covering form, surface splits for career and the last 52 weeks, serve and return, break points, head to head by surface and an Elo forecast, with small-sample warnings. Use when someone asks to preview, scout or break down a match-up, or asks "who wins X vs Y on clay?".
 license: Apache-2.0
 ---
 
-# Match dossier
+# Match preview
 
 A one-page brief on a match between two players of the same tour, on a given surface
 (and best of 3 or 5, if known). Follow
@@ -61,7 +61,7 @@ Lead with the forecast and the two or three things most likely to decide the mat
 - **Hold and break are matched pairs.** A player's hold % meets the other's break %.
   Line them up: big server vs weak returner, and so on.
 - **No statistics, no stat claims.** Before 1991 (ATP), and before 2016 (WTA, partial
-  from 2003), build the dossier from results, Elo and head to head alone. Say so.
+  from 2003), build the preview from results, Elo and head to head alone. Say so.
 - **Figures must agree.** This season's record plus the earlier matches in the window
   must equal the 52-week record; the head-to-head meetings you call a run must be in
   date order. Check before you write.

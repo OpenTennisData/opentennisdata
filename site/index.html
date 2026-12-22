@@ -12,10 +12,9 @@
 <link rel="preload" href="fonts/IBMPlexSans-SemiBold-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/IBMPlexMono-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <!--
-  Launch-day page. It assumes the npm package (opentennisdata) is published and
-  the hosted server answers at https://mcp.opentennisdata.com/mcp: neither is
-  true during the private preview, hence the Preview tag. No third-party
-  requests: IBM Plex Sans and IBM Plex Mono are self-hosted (SIL OFL 1.1, see
+  The opentennisdata.com page. Its set-up snippets use the npm package
+  (opentennisdata) and the hosted server at https://mcp.opentennisdata.com/mcp.
+  No third-party requests: IBM Plex Sans and IBM Plex Mono are self-hosted (SIL OFL 1.1, see
   fonts/OFL.txt), split by script as IBM ships them for the web.
 -->
 <script>try{const t=localStorage.getItem('otd-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
@@ -89,7 +88,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero-copy{display:flex;flex-direction:column;gap:24px}
 .tags{display:flex;flex-wrap:wrap;gap:8px}
 .tag{height:24px;display:inline-flex;align-items:center;padding:0 8px;font:400 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line2);color:var(--fg2)}
-.tag.ball{background:var(--ball);border-color:var(--ball);color:var(--onball)}
 .tag.ink{border-color:var(--fg);color:var(--fg)}
 .endpoint{display:flex;align-items:center;gap:12px;height:56px;padding:0 6px 0 16px;border:1px solid var(--fg);border-radius:4px;max-width:520px}
 .endpoint .dot{width:8px;height:8px;border-radius:9px;background:var(--fg3);flex:none}
@@ -215,7 +213,7 @@ footer a{color:var(--fg2)}
   <div class="hero">
     <div class="wrap">
       <div class="hero-copy">
-        <div class="tags"><span class="tag ball">Preview</span><span class="tag ink">MCP</span><span class="tag">Open source</span><span class="tag">ATP + WTA</span></div>
+        <div class="tags"><span class="tag ink">MCP</span><span class="tag">Open source</span><span class="tag">ATP + WTA</span></div>
         <h1>Every tour-level ATP and WTA match since 1968, as tools for AI agents.</h1>
         <p class="lede">An open dataset for both tours, an MCP server with ten read-only tools, and five skills that stop agents misreading tennis data. Works in Claude, ChatGPT, Cursor and any other MCP client.</p>
         <div>
@@ -401,7 +399,7 @@ const tools = [
 ];
 const skills = [
   ['data-integrity-guardrails','Empty is not zero, walkovers are not matches, small samples are called small, the two tours stay apart, and when the data can\'t answer, the answer says so.'],
-  ['match-dossier','A pre-match brief: form, career and recent surface records, serve and return, head to head and the Elo forecast.'],
+  ['match-preview','A pre-match brief: form, career and recent surface records, serve and return, head to head and the Elo forecast.'],
   ['surface-specialist-analysis','Judges a specialist against their own baseline and the tour, not by raw win rate.'],
   ['elo-and-upset-finder','Finds upsets by Elo forecast and ranking gap, and the runs that beat one favourite after another.'],
   ['prime-versus-prime','Compares two players at their peaks, within one tour, surface by surface.'],

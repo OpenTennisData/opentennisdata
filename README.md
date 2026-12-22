@@ -8,48 +8,56 @@ A free kit for asking AI agents about professional tennis. It has three parts:
 3. **Skills.** Five playbooks that teach an agent how to answer tennis questions
    without misreading the data.
 
-> **Status: private preview.** This repository is not public, not published to npm and
-> not hosted. The public launch waits on Jeff Sackmann's okay for the data.
-
 ## Quick start
 
-Needs Node 20 or later.
+**Hosted.** Point any MCP client at `https://mcp.opentennisdata.com/mcp`. There is
+nothing to install. The hosted server has nine of the ten tools: `run_sql` runs only on
+your own machine.
 
-```bash
-npm install
-```
-
-```bash
-npm run build
-```
-
-```bash
-node dist/cli.js sync
-```
-
-`sync` downloads the source CSVs (about 470 MB unpacked) and builds
-`~/.opentennisdata/tennis.duckdb` (about 120 MB), which takes a few seconds once the
-download is done. `node dist/cli.js info` shows what was built and where the data ends.
-Set `OPENTENNISDATA_HOME` to keep the data somewhere else.
-
-Then connect a client. Each snippet starts the server over stdio. Replace the path with
-your checkout. Once the package is published, `npx -y opentennisdata` replaces
-`node /path/to/opentennisdata/dist/cli.js`.
-
-**Claude Code**
-
-```bash
-claude mcp add opentennisdata -- node /path/to/opentennisdata/dist/cli.js
-```
-
-**Claude Desktop**: add to `claude_desktop_config.json`:
+- **Claude Code**: `claude mcp add --transport http opentennisdata https://mcp.opentennisdata.com/mcp`
+- **Claude Desktop and claude.ai**: Settings → Connectors → Add custom connector, then
+  paste the URL.
+- **ChatGPT**: add a custom connector with the URL.
+- **Cursor**: in `~/.cursor/mcp.json` or the project's `.cursor/mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "opentennisdata": {
-      "command": "node",
-      "args": ["/path/to/opentennisdata/dist/cli.js"]
+      "url": "https://mcp.opentennisdata.com/mcp"
+    }
+  }
+}
+```
+
+**On your own machine.** Needs Node 20 or later. Download the data and build the
+database once:
+
+```bash
+npx -y opentennisdata sync
+```
+
+`sync` downloads the source CSVs (about 470 MB unpacked) and builds
+`~/.opentennisdata/tennis.duckdb` (about 120 MB), which takes a few seconds once the
+download is done. `npx -y opentennisdata info` shows what was built and where the data
+ends. Set `OPENTENNISDATA_HOME` to keep the data somewhere else.
+
+Then connect a client. Each snippet starts the server over stdio, with all ten tools.
+
+**Claude Code**
+
+```bash
+claude mcp add opentennisdata -- npx -y opentennisdata
+```
+
+**Claude Desktop**: add to `claude_desktop_config.json`, then restart the app:
+
+```json
+{
+  "mcpServers": {
+    "opentennisdata": {
+      "command": "npx",
+      "args": ["-y", "opentennisdata"]
     }
   }
 }
@@ -58,9 +66,13 @@ claude mcp add opentennisdata -- node /path/to/opentennisdata/dist/cli.js
 **Cursor**: the same `mcpServers` block, in `~/.cursor/mcp.json` or the project's
 `.cursor/mcp.json`.
 
-**ChatGPT** connects to remote MCP servers only, over HTTPS. Use the hosted server
-once it is live (planned at `https://mcp.opentennisdata.com/mcp`), or run your own with
-`node dist/cli.js serve --http` behind HTTPS.
+**ChatGPT** connects to remote MCP servers only, over HTTPS. To use your own copy, run
+`npx -y opentennisdata serve --http` behind HTTPS (see
+[Running a hosted server](#running-a-hosted-server)).
+
+**From a checkout**, for development: `npm install`, `npm run build` and
+`node dist/cli.js sync`, then use `node /path/to/opentennisdata/dist/cli.js` wherever
+the snippets above say `npx -y opentennisdata`.
 
 **Skills.** Each folder in [`skills/`](skills) is an Agent Skill: a `SKILL.md` plus
 reference files. For Claude Code, copy the folders into `~/.claude/skills/` or the
@@ -73,7 +85,7 @@ skill.
   `prime-versus-prime`, the answer is an estimate of about 77% for Federer
   (2006-07 against 2025-26), with each era's field, hold and break against the tour,
   and what Elo cannot see.
-- *Scout Swiatek against Gauff on clay.* (`match-dossier`)
+- *Scout Swiatek against Gauff on clay.* (`match-preview`)
 - *Is Ruud a clay specialist, or just good?* (`surface-specialist-analysis`)
 - *Biggest upsets in Wimbledon history by Elo?* (`elo-and-upset-finder`)
 - *Djokovic against Nadal by surface. How many of their matches went the distance?*
@@ -102,7 +114,7 @@ statistics, small samples, sparse ranking years) and the credit line for the dat
 | Skill | What it teaches |
 |---|---|
 | [`data-integrity-guardrails`](skills/data-integrity-guardrails/SKILL.md) | Empty is not zero, walkovers are not matches, retirements counted consistently, small samples, dates, separate tours, and saying so when the data cannot answer; written from the measured coverage table |
-| [`match-dossier`](skills/match-dossier/SKILL.md) | A pre-match brief: form, surface splits career and last 52 weeks, serve and return, break points, head to head, Elo forecast |
+| [`match-preview`](skills/match-preview/SKILL.md) | A pre-match brief: form, surface splits career and last 52 weeks, serve and return, break points, head to head, Elo forecast |
 | [`surface-specialist-analysis`](skills/surface-specialist-analysis/SKILL.md) | Specialists measured against their own baseline and the tour, not by raw win rate |
 | [`elo-and-upset-finder`](skills/elo-and-upset-finder/SKILL.md) | Upsets by Elo forecast and by rank gap, giant-killing runs, splits by level and best-of |
 | [`prime-versus-prime`](skills/prime-versus-prime/SKILL.md) | Two players at their peaks, within one tour: Elo windows, dominance over each era, win chance by surface |
@@ -277,7 +289,7 @@ The run above missed three answers, all real errors:
 - **Federer against Sinner at their best, tools alone.** It left out that they never
   met, as in the first run.
 
-Since then the guardrails and match-dossier skills, and the server's instructions, say
+Since then the guardrails and match-preview skills, and the server's instructions, say
 to take a record from a tool's totals or a SQL count rather than counting rows, and to
 check that parts add up and that a run is in date order. The `elo` tool now says
 whether the two players it compares ever met. Asked again in both conditions after
@@ -299,7 +311,7 @@ that differs from the start date's year. Asked once more with tools alone, the a
 quoted deciding sets from those totals (2–3 and 6–4 on clay over 52 weeks, both right)
 and named the United Cup meetings by season, but called the 2026 semi-final a final. It
 failed again for leaving out career clay records (one grader vote in three passed it):
-the scouting checklist that asks for them lives in the match-dossier skill, so this is
+the scouting checklist that asks for them lives in the match-preview skill, so this is
 the gap the skills close rather than a tool error. Since then `head_to_head` states the
 current run of wins, oldest first, with each meeting named by season and round, and the
 question's reference answer lists those meetings and the clay records, so the grader
@@ -328,8 +340,8 @@ answers of every run. In the run above, every grader verdict was unanimous but o
 set-up, the tools, skills and data, the eval scores, the credit and the license, with
 the sponsor line in the footer. It has light and dark themes and a theme switch. It
 makes no third-party requests (IBM Plex Sans and IBM Plex Mono are self-hosted, SIL
-OFL 1.1). It is not deployed, and its set-up snippets assume the npm package and the
-hosted server are live: until they are, the page carries a Preview tag.
+OFL 1.1). It is live at https://opentennisdata.com, and its set-up snippets use the npm package
+and the hosted server.
 
 ## Development
 
