@@ -2,10 +2,10 @@
 // never reads a missing number as a zero or a short sample as a trend.
 // Written from the measured coverage table (see data_coverage).
 
-// The short credit every result ends with. The license asks for Jeff Sackmann by
-// name and lets a link carry the full credit, so the linked section must name him.
+// The short credit every result ends with. The license asks for Jeff Sackmann and
+// the license itself by name, and lets a link carry both: the linked section must.
 export const FULL_CREDIT_URL = 'https://opentennisdata.com/#license';
-export const ATTRIBUTION = `Data from Tennis Abstract, CC BY-NC-SA 4.0. Full credit: ${FULL_CREDIT_URL}`;
+export const ATTRIBUTION = `Data from Tennis Abstract. Credit and license: ${FULL_CREDIT_URL}`;
 
 export const ELO_NOTE = 'Elo is calculated by Open Tennis Data from these results (538-style; data_coverage has the method). '
   + 'ATP and WTA ratings are separate scales: never compare a man\'s rating with a woman\'s.';

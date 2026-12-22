@@ -35,7 +35,7 @@ async function call(name, args) {
 }
 
 test('the short credit links to a section that gives the full one', () => {
-  assert.match(ATTRIBUTION, /^Data from Tennis Abstract, CC BY-NC-SA 4\.0\. /);
+  assert.match(ATTRIBUTION, /^Data from Tennis Abstract\. /);
   assert.ok(ATTRIBUTION.endsWith(FULL_CREDIT_URL));
   const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   const section = page.split(`id="${new URL(FULL_CREDIT_URL).hash.slice(1)}"`)[1]?.split('</section>')[0] ?? '';
