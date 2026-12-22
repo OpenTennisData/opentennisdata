@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { CODES, COLUMN_NOTES } from './codes.js';
 import { NoDataError, QueryError, type Row, TennisDb } from './db.js';
-import { ATTRIBUTION, ELO_NOTE, Notes, footer } from './notes.js';
+import { ATTRIBUTION, ELO_NOTE, FULL_CREDIT_URL, Notes, footer } from './notes.js';
 import { dbPath } from './paths.js';
 import {
   CATEGORIES, type MatchFilters, type PlayerSummary, ROUNDS, SURFACES, TOURS, UserError,
@@ -161,7 +161,7 @@ const out = (shape: Record<string, z.ZodType>) =>
 
 // ── Server ──────────────────────────────────────────────────────────────────
 
-const instructions = (sql: boolean) => `Open Tennis Data: ATP and WTA tour-level singles since 1968 (Grand Slams, Masters / WTA 1000, other tour events, the finals, Olympics, Davis / BJK Cup), with serve and return statistics, weekly rankings, Elo ratings and a coverage table. Source: Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta), CC BY-NC-SA 4.0: credit it when you use the data.
+const instructions = (sql: boolean) => `Open Tennis Data: ATP and WTA tour-level singles since 1968 (Grand Slams, Masters / WTA 1000, other tour events, the finals, Olympics, Davis / BJK Cup), with serve and return statistics, weekly rankings, Elo ratings and a coverage table. Source: Tennis Abstract, CC BY-NC-SA 4.0: credit it when you use the data (full credit: ${FULL_CREDIT_URL}).
 
 - The data stops at a fixed date (data_coverage says which). Say "as of <that date>" for rankings, form and records; never present it as live.
 - Player ids carry their tour ('atp:104925', 'wta:216347'): ATP and WTA ids overlap. Tools take a name or an id; a name that fits several players is refused with the candidates.

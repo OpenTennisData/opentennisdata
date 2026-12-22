@@ -15,7 +15,8 @@ the source: `elo_ratings`, `elo_calibration`, `coverage`, and the event links in
 
 - **Credit.** Anything that uses or shows the data must say where it came from, for
   example: *"Data: Jeff Sackmann / Tennis Abstract, CC BY-NC-SA 4.0, via Open Tennis
-  Data."* The MCP tools add this line to every result.
+  Data."* The MCP tools end every result with a short credit that links to
+  [the full one](https://opentennisdata.com/#license).
 - **Non-commercial.** You may not use the data primarily for commercial advantage or
   money. For commercial use, ask the rights holder.
 - **Share alike.** If you publish an adaptation of the data, it must carry the same

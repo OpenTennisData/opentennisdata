@@ -3,9 +3,10 @@
 // set OPENTENNISDATA_HOME).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { ATTRIBUTION, FULL_CREDIT_URL } from '../dist/notes.js';
 import { dbPath } from '../dist/paths.js';
 import { createServer } from '../dist/server.js';
 
@@ -26,12 +27,21 @@ async function call(name, args) {
   const text = r.content.map(c => c.text).join('\n');
   if (!r.isError) {
     assert.ok(Array.isArray(r.structuredContent.coverage_notes), `${name}: coverage_notes`);
-    assert.match(r.structuredContent.attribution, /Jeff Sackmann/, `${name}: attribution`);
-    assert.match(text, /Jeff Sackmann \/ Tennis Abstract/, `${name}: credit line in the text`);
+    assert.equal(r.structuredContent.attribution, ATTRIBUTION, `${name}: attribution`);
+    assert.ok(text.includes(ATTRIBUTION), `${name}: credit line in the text`);
   }
   assert.doesNotMatch(text, /smashpoint/i, `${name}: no sponsor line in tool results`);
   return { ...r, text, data: r.structuredContent };
 }
+
+test('the short credit links to a section that gives the full one', () => {
+  assert.match(ATTRIBUTION, /^Data from Tennis Abstract, CC BY-NC-SA 4\.0\. /);
+  assert.ok(ATTRIBUTION.endsWith(FULL_CREDIT_URL));
+  const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const section = page.split(`id="${new URL(FULL_CREDIT_URL).hash.slice(1)}"`)[1]?.split('</section>')[0] ?? '';
+  assert.match(section, /Jeff Sackmann/);
+  assert.match(section, /creativecommons\.org\/licenses\/by-nc-sa\/4\.0/);
+});
 
 test('the ten tools are there, read-only', { skip }, async () => {
   const { tools } = await client.listTools();
