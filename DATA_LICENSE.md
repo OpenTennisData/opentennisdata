@@ -1,9 +1,8 @@
 # Data license
 
-The match, player and ranking data in Open Tennis Data come from Jeff Sackmann's
-[tennis_atp](https://github.com/JeffSackmann/tennis_atp) and
-[tennis_wta](https://github.com/JeffSackmann/tennis_wta) repositories (Tennis Abstract).
-They are licensed under the
+The match, player and ranking data in Open Tennis Data come from the `tennis_atp` and
+`tennis_wta` repositories of [Jeff Sackmann](https://github.com/JeffSackmann) /
+[Tennis Abstract](https://www.tennisabstract.com/). They are licensed under the
 [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 (CC BY-NC-SA 4.0).
 
@@ -45,4 +44,5 @@ under the Apache License 2.0 (see `LICENSE` and `NOTICE`). That license grants n
 in the data.
 
 The source repositories have been unreachable since about September 2026. The default
-download is a public archive of them from June 2026.
+download is a [public archive](https://github.com/Aneeshers/tennis-sackmann-archive) of
+them from June 2026.

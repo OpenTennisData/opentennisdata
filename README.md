@@ -139,9 +139,10 @@ Version 1 holds tour-level singles main draws only. `sync --scope all` adds
 Challengers, ITF and amateur-era matches, which are less tested.
 
 **How current it is.** Jeff Sackmann's `tennis_atp` and `tennis_wta` repositories have
-been unreachable since about September 2026. The default source is a public archive
-of them taken in June 2026, so the data ends at the 2026 French Open (matches dated
-2026-05-25, rankings 2026-06-08). `sync --source` accepts any URL, folder or tarball in
+been unreachable since about September 2026. The default source is a
+[public archive](https://github.com/Aneeshers/tennis-sackmann-archive) of them taken in
+June 2026, so the data ends at the 2026 French Open (matches dated 2026-05-25, rankings
+2026-06-08). `sync --source` accepts any URL, folder or tarball in
 the same layout.
 
 **Releases.** `node dist/cli.js release --out <dir> --previous <old manifest.json>`
@@ -372,9 +373,9 @@ site/          the landing page
 
 ## Credits and licenses
 
-**Data:** Jeff Sackmann / Tennis Abstract
-([tennis_atp](https://github.com/JeffSackmann/tennis_atp),
-[tennis_wta](https://github.com/JeffSackmann/tennis_wta)), licensed
+**Data:** [Jeff Sackmann](https://github.com/JeffSackmann) /
+[Tennis Abstract](https://www.tennisabstract.com/), from his `tennis_atp` and
+`tennis_wta` repositories, licensed
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The data files
 and the derived tables keep that license: credit required, non-commercial use only,
 share alike. See [DATA_LICENSE.md](DATA_LICENSE.md).
