@@ -43,6 +43,13 @@ test('the short credit links to a section that gives the full one', () => {
   assert.match(section, /creativecommons\.org\/licenses\/by-nc-sa\/4\.0/);
 });
 
+test('the skills give the same credit line as the tools', () => {
+  for (const skill of ['data-integrity-guardrails', 'match-preview', 'prime-versus-prime']) {
+    const text = readFileSync(new URL(`../skills/${skill}/SKILL.md`, import.meta.url), 'utf8');
+    assert.ok(text.includes(ATTRIBUTION), `${skill}: credit line`);
+  }
+});
+
 test('the ten tools are there, read-only', { skip }, async () => {
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(t => t.name).sort(), [

@@ -77,4 +77,5 @@ comparisons instead.
 3. Win chances by surface, best of 3 and best of 5.
 4. What the numbers cannot see: three or four bullets for this pair.
 5. The real head to head, if any.
-6. As-of date and credit: Data: Jeff Sackmann / Tennis Abstract, CC BY-NC-SA 4.0.
+6. As-of date and credit:
+   Data from Tennis Abstract. Credit and license: https://opentennisdata.com/#license
