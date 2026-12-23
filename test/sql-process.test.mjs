@@ -51,6 +51,29 @@ test('a query that arrives while an idle process is being ended still answers', 
   assert.equal(p.pid, undefined);
 });
 
+test('the threads setting reaches both databases', async () => {
+  process.env.OPENTENNISDATA_DB_THREADS = '1';
+  const one = await TennisDb.open(join(dir, 'tiny.duckdb'));
+  delete process.env.OPENTENNISDATA_DB_THREADS;
+  const sql = `SELECT value FROM duckdb_settings() WHERE name = 'threads'`;
+  try {
+    assert.equal(String((await one.one(sql)).value), '1');
+    process.env.OPENTENNISDATA_DB_THREADS = '1';
+    assert.equal(String((await one.readOnlyQuery(sql, LIMITS)).rows[0].value), '1');
+  } finally {
+    delete process.env.OPENTENNISDATA_DB_THREADS;
+    one.close();
+  }
+});
+
+test('a tool query given again comes from memory, unless asked fresh', async () => {
+  const sql = 'SELECT random() AS r, $x AS x';
+  const first = await db.one(sql, { x: 1 });
+  assert.deepEqual(await db.one(sql, { x: 1 }), first);
+  assert.notEqual((await db.one(sql, { x: 2 })).r, first.r);
+  assert.notEqual((await db.one(sql, { x: 1 }, { fresh: true })).r, first.r);
+});
+
 test('columns with the same name are all kept', async () => {
   const r = await query('SELECT 1 AS a, 2 AS a');
   assert.deepEqual(r.columns, ['a', 'a:1']);

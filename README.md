@@ -174,17 +174,21 @@ Streamable HTTP at `/mcp` and a health check at `/health`.
 | `OPENTENNISDATA_SQL_QUEUE` | 4 | Most `run_sql` queries running or waiting at once; more are refused as busy |
 | `OPENTENNISDATA_SQL_MEMORY` | 448MB | Memory limit of the process `run_sql` runs in (2GB on the local server) |
 | `OPENTENNISDATA_DB_MEMORY` | 1GB | The database's memory cap for the other tools; keep it below the machine's memory (512MB on a 1 GB server) |
+| `OPENTENNISDATA_DB_THREADS` | one per processor | Threads per database. `1` is faster on a server with less than one processor |
 
 The database opens read-only, with external file and network access off, community
 extensions off, a memory cap and the configuration locked. `run_sql` accepts one
 SELECT statement and runs it in a process of its own, one query at a time. A query that
 goes over the time or memory limit ends with that process, and an answer stops at 1 MB,
-so a slow, heavy or hostile query cannot block the other tools or take the server down.
-It can slow them while it runs: on the hosted server (half a processor, 1 GB),
-`head_to_head` took 0.3 seconds alone and 0.75 under six heavy queries. `node scripts/load-check.mjs <url>` checks a running server: it times
-`head_to_head` alone and while heavy `run_sql` queries run.
+so a slow, heavy or hostile query cannot block the other tools or take the server down,
+though it can slow them while it runs. `node scripts/load-check.mjs <url>` checks a
+running server: it times `head_to_head` alone and while heavy `run_sql` queries run.
+
+The other tools keep recent results in memory (up to about 16 MB), as the data never
+changes while the database is open.
+
 The hosted server at `mcp.opentennisdata.com` runs with these defaults and the settings
-for a 1 GB machine behind a load balancer.
+for half a processor and 1 GB of memory behind a load balancer.
 
 The [`Dockerfile`](Dockerfile) builds an image with the database baked in, serving on
 port 8080 as a non-root user, with a health check:

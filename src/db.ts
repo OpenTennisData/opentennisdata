@@ -31,6 +31,18 @@ function sizeSetting(name: string, fallback: string): string {
  */
 export const memoryCap = () => sizeSetting('OPENTENNISDATA_DB_MEMORY', '1GB');
 
+/**
+ * How many threads each database uses, from OPENTENNISDATA_DB_THREADS (default:
+ * one per processor). On a server with less than one processor, 1 is faster:
+ * sharing out small queries costs more than it saves.
+ */
+export function dbThreads(): number | null {
+  const v = process.env['OPENTENNISDATA_DB_THREADS']?.trim();
+  if (!v) return null;
+  if (!/^[1-9]\d{0,2}$/.test(v)) throw new Error(`OPENTENNISDATA_DB_THREADS must be a whole number from 1 (got "${v}").`);
+  return Number(v);
+}
+
 /** The memory limit of run_sql's own process in MB, from OPENTENNISDATA_SQL_MEMORY. */
 export function sqlMemoryMb(fallback: string): number {
   const [, amount, unit] = SIZE.exec(sizeSetting('OPENTENNISDATA_SQL_MEMORY', fallback))!;
@@ -84,8 +96,42 @@ export async function openReadOnly(path: string, memory: string) {
   await conn.run("SET enable_external_access = false");
   await conn.run("SET allow_community_extensions = false");
   await conn.run(`SET max_memory = '${memory}'`);
+  const threads = dbThreads();
+  if (threads) await conn.run(`SET threads = ${threads}`);
   await conn.run("SET lock_configuration = true");
   return { instance, conn };
+}
+
+/**
+ * The latest query results, up to `max` characters of JSON in all, oldest out
+ * first. The data does not change while a database is open, so a result stays
+ * right for as long as the TennisDb that holds it.
+ */
+export class Recent {
+  private readonly entries = new Map<string, { rows: Row[]; size: number }>();
+  private size = 0;
+  constructor(private readonly max: number) {}
+
+  /** A copy, so that callers may change what they get. */
+  get(key: string): Row[] | undefined {
+    const hit = this.entries.get(key);
+    if (!hit) return undefined;
+    this.entries.delete(key);
+    this.entries.set(key, hit);
+    return structuredClone(hit.rows);
+  }
+
+  set(key: string, rows: Row[]) {
+    const size = key.length + JSON.stringify(rows).length;
+    if (size > this.max / 10 || this.entries.has(key)) return;
+    this.entries.set(key, { rows: structuredClone(rows), size });
+    this.size += size;
+    for (const [oldest, e] of this.entries) {
+      if (this.size <= this.max) break;
+      this.entries.delete(oldest);
+      this.size -= e.size;
+    }
+  }
 }
 
 /** The database the server reads. */
@@ -96,6 +142,8 @@ export class TennisDb {
   private readonly tools = new Lane();
   private readonly sql = new Lane();
   private readonly sqlProcess: SqlProcess;
+  // In memory only, and with nothing about who asked: the site's privacy page says so.
+  private readonly recent = new Recent(16_000_000);
   private constructor(
     private readonly instance: DuckDBInstance,
     private readonly conn: DuckDBConnection,
@@ -110,21 +158,29 @@ export class TennisDb {
     return new TennisDb(instance, conn, path);
   }
 
-  /** A trusted query (written in this codebase) with named `$params`. */
-  async all<T extends Row = Row>(sql: string, params: Params = {}): Promise<T[]> {
+  /**
+   * A trusted query (written in this codebase) with named `$params`. A recent
+   * result is given again, unless `fresh` asks the database.
+   */
+  async all<T extends Row = Row>(sql: string, params: Params = {}, { fresh = false } = {}): Promise<T[]> {
     // Bind only the params the SQL names: DuckDB rejects unused ones. Whole
     // names only: `$tour` must not count as used by `$tournament`.
     const used = Object.fromEntries(
       Object.entries(params).filter(([k, v]) => v !== undefined && new RegExp(`\\$${k}(?![A-Za-z0-9_])`).test(sql)),
     );
+    const key = JSON.stringify([sql, used]);
+    const known = fresh ? undefined : this.recent.get(key);
+    if (known) return known as T[];
     return this.tools.run(async () => {
       const reader = await this.conn.runAndReadAll(sql, used as never);
-      return reader.getRowObjectsJS().map(r => plain(r) as T);
+      const rows = reader.getRowObjectsJS().map(r => plain(r) as T);
+      this.recent.set(key, rows);
+      return rows;
     });
   }
 
-  async one<T extends Row = Row>(sql: string, params: Params = {}): Promise<T | null> {
-    return (await this.all<T>(sql, params))[0] ?? null;
+  async one<T extends Row = Row>(sql: string, params: Params = {}, opts: { fresh?: boolean } = {}): Promise<T | null> {
+    return (await this.all<T>(sql, params, opts))[0] ?? null;
   }
 
   /**

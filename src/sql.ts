@@ -92,8 +92,8 @@ export class SqlProcess {
     const child = spawn(
       process.execPath,
       [`--max-old-space-size=${Math.round(memoryMb / 4)}`, WORKER, this.dbFile, String(memoryMb)],
-      // Only what a process needs to start: none of the server's environment.
-      { stdio: ['ignore', 'ignore', 'ignore', 'ipc'], serialization: 'advanced', env: pick(['PATH', 'SystemRoot', 'TZ']), windowsHide: true },
+      // Only what the process needs: none of the server's other settings.
+      { stdio: ['ignore', 'ignore', 'ignore', 'ipc'], serialization: 'advanced', env: pick(['PATH', 'SystemRoot', 'TZ', 'OPENTENNISDATA_DB_THREADS']), windowsHide: true },
     );
     this.child = child;
     this.memoryMb = memoryMb;

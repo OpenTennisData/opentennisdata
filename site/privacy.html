@@ -69,7 +69,7 @@
 </ul><p>The server does not receive your prompt, your conversation, your files or your app’s memory, and it does not ask for them. Every tool only reads the tennis database, so the server cannot change anything of yours.</p>
 
 <h2 id="what-is-stored">What is stored</h2>
-<p>The server keeps no record of tool calls. It holds each caller’s IP address in memory to apply a rate limit of 60 requests a minute. That address is not written to disk and is cleared when the server restarts, if not before.</p><p>The website and the server run on Amazon Web Services (AWS). We have not switched on access logs for either, so we keep no list of visits or requests. AWS shows us totals, such as the number of requests and the amount of data sent.</p>
+<p>The server keeps no log of tool calls. To answer repeat questions faster, it holds recent database lookups and their results in memory, with nothing about who asked. They are never written to disk and are cleared when the server restarts, if not before.</p><p>The server also holds each caller’s IP address in memory to apply a rate limit of 60 requests a minute. That address is not written to disk and is cleared when the server restarts, if not before.</p><p>The website and the server run on Amazon Web Services (AWS). We have not switched on access logs for either, so we keep no list of visits or requests. AWS shows us totals, such as the number of requests and the amount of data sent.</p>
 
 <h2 id="how-the-information-is-used">How the information is used</h2>
 <ul>
@@ -91,7 +91,8 @@
 <thead><tr><th scope="col">Information</th><th scope="col">Kept for</th></tr></thead>
 <tbody>
 <tr><td>IP address used for the rate limit</td><td>In memory only, until the server restarts at the latest</td></tr>
-<tr><td>Tool calls and access logs</td><td>Not kept</td></tr>
+<tr><td>Recent lookups and their results, without who asked</td><td>In memory only, until the server restarts at the latest</td></tr>
+<tr><td>Logs of tool calls and visits</td><td>Not kept</td></tr>
 <tr><td>Theme setting</td><td>In your browser, until you clear it</td></tr>
 <tr><td>Email you send us</td><td>As long as needed to answer you, or until you ask us to delete it</td></tr>
 </tbody>

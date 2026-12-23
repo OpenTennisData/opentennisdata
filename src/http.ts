@@ -16,7 +16,8 @@ import { VERSION, createServer, database } from './server.js';
 //   OPENTENNISDATA_SQL_QUEUE    most run_sql queries running or waiting at once (default 4); more are refused as busy
 //   OPENTENNISDATA_SQL_MEMORY   memory for run_sql's own process (default 448MB, which fits a 1 GB server)
 // run_sql runs in that process, so it never holds up the other tools or takes
-// them down (sql.ts). The other tools' cap is OPENTENNISDATA_DB_MEMORY (db.ts).
+// them down (sql.ts). The other tools' cap is OPENTENNISDATA_DB_MEMORY,
+// and OPENTENNISDATA_DB_THREADS sets how many threads both use (db.ts).
 
 const MAX_BODY = 1 << 20;
 
@@ -42,7 +43,7 @@ export async function serveHttp(opts: HttpOptions) {
       const url = new URL(req.url ?? '/', 'http://localhost');
       if (req.method === 'GET' && url.pathname === '/health') {
         const db = await database();
-        const v = await db.one<{ value: string }>(`SELECT value FROM dataset_info WHERE key = 'version'`);
+        const v = await db.one<{ value: string }>(`SELECT value FROM dataset_info WHERE key = 'version'`, {}, { fresh: true });
         return json(res, 200, { ok: true, server: VERSION, data: v?.value ?? null });
       }
       if (url.pathname !== '/mcp') return json(res, 404, { error: 'Not found. The MCP endpoint is /mcp.' });
