@@ -1,5 +1,6 @@
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { sqlMemoryMb } from './db.js';
 import { VERSION, createServer, database } from './server.js';
 
 // The hosted server: stateless Streamable HTTP at /mcp. Each request gets its
@@ -13,8 +14,9 @@ import { VERSION, createServer, database } from './server.js';
 //   OPENTENNISDATA_SQL_TIMEOUT_MS  run_sql time limit (default 5000)
 //   OPENTENNISDATA_SQL_RATE_LIMIT  run_sql queries per minute per caller (default 10)
 //   OPENTENNISDATA_SQL_QUEUE    most run_sql queries running or waiting at once (default 4); more are refused as busy
-// run_sql has its own database connection, so it never holds up the other
-// tools. The database's memory cap is OPENTENNISDATA_DB_MEMORY (db.ts).
+//   OPENTENNISDATA_SQL_MEMORY   memory for run_sql's own process (default 448MB, which fits a 1 GB server)
+// run_sql runs in that process, so it never holds up the other tools or takes
+// them down (sql.ts). The other tools' cap is OPENTENNISDATA_DB_MEMORY (db.ts).
 
 const MAX_BODY = 1 << 20;
 
@@ -27,6 +29,7 @@ export async function serveHttp(opts: HttpOptions) {
     sql: process.env['OPENTENNISDATA_HOSTED_SQL'] !== 'off',
     sqlMaxRows: Number(process.env['OPENTENNISDATA_SQL_ROWS'] ?? 500),
     sqlTimeoutMs: Number(process.env['OPENTENNISDATA_SQL_TIMEOUT_MS'] ?? 5000),
+    sqlMemoryMb: sqlMemoryMb('448MB'),
     sqlMaxPending: Number(process.env['OPENTENNISDATA_SQL_QUEUE'] ?? 4),
   };
   const sqlPerMinute = Number(process.env['OPENTENNISDATA_SQL_RATE_LIMIT'] ?? 10);

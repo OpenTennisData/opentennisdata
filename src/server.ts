@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { CODES, COLUMN_NOTES } from './codes.js';
-import { NoDataError, QueryError, type Row, TennisDb } from './db.js';
+import { NoDataError, QueryError, type Row, TennisDb, sqlMemoryMb } from './db.js';
 import { ATTRIBUTION, ELO_NOTE, FULL_CREDIT_URL, Notes, footer } from './notes.js';
 import { dbPath } from './paths.js';
 import {
@@ -175,12 +175,17 @@ ${sql
   ? '- run_sql takes read-only DuckDB SQL for anything the other tools do not cover; data_coverage with include_schema lists the tables, columns and codes.'
   : '- This server has no run_sql. A question that needs a query across many players or matches (league tables, the biggest upsets, specialists ranked across a tour) cannot be answered here: say so, give what the other tools show for the players named, and mention that a locally run Open Tennis Data server adds run_sql.'}`;
 
+/** The most a run_sql answer holds. */
+const SQL_MAX_BYTES = 1_000_000;
+
 export interface ServerOptions {
   /** Offer run_sql (default true). */
   sql?: boolean;
   /** run_sql limits. */
   sqlMaxRows?: number;
   sqlTimeoutMs?: number;
+  /** Memory for run_sql's own process, in MB (default OPENTENNISDATA_SQL_MEMORY, or 2 GB). */
+  sqlMemoryMb?: number;
   /** Most run_sql queries running or waiting at once; more are refused as busy (default no cap). */
   sqlMaxPending?: number;
   /** A per-caller run_sql limit (the HTTP server's): take() is 0 to go ahead, else ms to wait. */
@@ -655,11 +660,12 @@ export function createServer(opts: ServerOptions = {}): McpServer {
   if (sql) {
     const maxCap = opts.sqlMaxRows ?? 1000;
     const timeoutMs = opts.sqlTimeoutMs ?? 10_000;
+    const memoryMb = opts.sqlMemoryMb ?? sqlMemoryMb('2GB');
     const limit = opts.sqlLimit;
     const perMinute = limit ? ` At most ${limit.perMinute} queries a minute: answer several questions in one query where you can.` : '';
     server.registerTool('run_sql', {
       title: 'Run SQL (read-only)',
-      description: `One read-only DuckDB SELECT over the tables players, tournaments, matches, player_matches (every match from each player's side: won, player_score, opponent_*, ace/svpt/... for the player, opp_* for the opponent), rankings, elo_ratings, coverage and dataset_info. Player ids are tour-qualified ('atp:104925'). Leave walkovers out of W-L (outcome <> 'walkover'); filter on has_stats / has_game_stats before averaging statistics and never treat NULL as 0. Up to ${maxCap} rows, ${timeoutMs / 1000}s.${perMinute} Call data_coverage with include_schema for the columns and codes.`,
+      description: `One read-only DuckDB SELECT over the tables players, tournaments, matches, player_matches (every match from each player's side: won, player_score, opponent_*, ace/svpt/... for the player, opp_* for the opponent), rankings, elo_ratings, coverage and dataset_info. Player ids are tour-qualified ('atp:104925'). Leave walkovers out of W-L (outcome <> 'walkover'); filter on has_stats / has_game_stats before averaging statistics and never treat NULL as 0. Up to ${maxCap} rows, ${SQL_MAX_BYTES / 1e6} MB, ${timeoutMs / 1000}s.${perMinute} Call data_coverage with include_schema for the columns and codes.`,
       inputSchema: {
         sql: z.string().min(1).max(20_000).describe('A single SELECT (WITH … SELECT is fine).'),
         max_rows: z.number().int().min(1).max(maxCap).default(Math.min(200, maxCap)),
@@ -671,17 +677,21 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       if (wait > 0) {
         return fail(`run_sql takes ${limit!.perMinute} queries a minute per caller. Try again in ${Math.ceil(wait / 1000)}s, or answer with the other tools.`);
       }
-      const r = await db.readOnlyQuery(sql, max_rows, timeoutMs, opts.sqlMaxPending);
-      const shown = r.rows.slice(0, 100);
+      const { columns, rows, cut } = await db.readOnlyQuery(
+        sql, { maxRows: max_rows, timeoutMs, memoryMb, maxBytes: SQL_MAX_BYTES }, opts.sqlMaxPending,
+      );
+      const shown = rows.slice(0, 100);
       const cell = (v: unknown) => (v === null || v === undefined ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v));
       const text = [
-        `${r.rows.length} row${r.rows.length === 1 ? '' : 's'}${r.truncated ? ` (cut at ${max_rows}; there are more)` : ''}.`,
-        r.columns.join('\t'),
-        ...shown.map(row => r.columns.map(c => cell(row[c])).join('\t')),
-        ...(r.rows.length > shown.length ? [`(${r.rows.length - shown.length} more rows in structuredContent)`] : []),
+        `${rows.length} row${rows.length === 1 ? '' : 's'}${cut ? ` (cut at ${cut === 'rows' ? max_rows : `${SQL_MAX_BYTES / 1e6} MB`}; there are more)` : ''}.`,
+        columns.join('\t'),
+        ...shown.map(row => columns.map(c => cell(row[c])).join('\t')),
+        ...(rows.length > shown.length ? [`(${rows.length - shown.length} more rows in structuredContent)`] : []),
       ].join('\n');
-      const notes = new Notes().add(r.truncated && `Only the first ${max_rows} rows came back: aggregate in SQL rather than paging through raw rows.`);
-      return ok(text, { columns: r.columns, rows: r.rows, row_count: r.rows.length, truncated: r.truncated }, notes);
+      const notes = new Notes()
+        .add(cut === 'rows' && `Only the first ${max_rows} rows came back: aggregate in SQL rather than paging through raw rows.`)
+        .add(cut === 'size' && `Only the first ${rows.length} rows came back, as an answer holds at most ${SQL_MAX_BYTES / 1e6} MB: aggregate in SQL or select fewer columns.`);
+      return ok(text, { columns, rows, row_count: rows.length, truncated: cut !== null }, notes);
     }));
   }
 

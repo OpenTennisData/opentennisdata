@@ -104,7 +104,7 @@ skill.
 | `tournament_draw` | One edition's draw by round, with the event's past champions; editions linked across renames |
 | `elo` | Ratings on a date, peaks, best 52 weeks, Elo top N, and calibrated win chances between two players, Bo3 and Bo5 |
 | `data_coverage` | Where the data ends, which columns are filled for which years, the schema and code tables |
-| `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row and time limits. Local server only: the hosted server leaves it out |
+| `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row, size, memory and time limits. Local server only: the hosted server leaves it out |
 
 Every result carries `coverage_notes` when the answer rests on thin data (missing
 statistics, small samples, sparse ranking years) and the credit line for the data.
@@ -172,13 +172,16 @@ Streamable HTTP at `/mcp` and a health check at `/health`.
 | `OPENTENNISDATA_SQL_TIMEOUT_MS` | 5000 | Time limit for `run_sql` |
 | `OPENTENNISDATA_SQL_RATE_LIMIT` | 10 | `run_sql` queries per minute per caller, on top of the general limit |
 | `OPENTENNISDATA_SQL_QUEUE` | 4 | Most `run_sql` queries running or waiting at once; more are refused as busy |
-| `OPENTENNISDATA_DB_MEMORY` | 1GB | The database's memory cap; keep it below the machine's memory (512MB on a 1 GB server) |
+| `OPENTENNISDATA_SQL_MEMORY` | 448MB | Memory limit of the process `run_sql` runs in (2GB on the local server) |
+| `OPENTENNISDATA_DB_MEMORY` | 1GB | The database's memory cap for the other tools; keep it below the machine's memory (512MB on a 1 GB server) |
 
 The database opens read-only, with external file and network access off, community
 extensions off, a memory cap and the configuration locked. `run_sql` accepts one
-SELECT statement. It runs on its own database connection, one query at a time, so a
-slow query never holds up the other tools. `node scripts/load-check.mjs <url>` checks a
-running server: it times `head_to_head` alone and while heavy `run_sql` queries run.
+SELECT statement and runs it in a process of its own, one query at a time. A query that
+goes over the time or memory limit ends with that process, and an answer stops at 1 MB,
+so a slow, heavy or hostile query neither holds up the other tools nor takes the server
+down. `node scripts/load-check.mjs <url>` checks a running server: it times
+`head_to_head` alone and while heavy `run_sql` queries run.
 The hosted server at `mcp.opentennisdata.com` runs with
 `OPENTENNISDATA_HOSTED_SQL=off`, so it has nine tools.
 
@@ -354,7 +357,8 @@ The tests build the code, run unit tests, then check the ten tools against known
 records: Federer 1251–275 with 103 titles, Djokovic–Nadal 31–29, Serena Williams 73
 titles, events linked across renames, `run_sql` refusing writes, files and URLs. They
 also check that forecasts are calibrated. The data tests are skipped when no database
-is present.
+is present. `test/sql-process.test.mjs` attacks `run_sql` on a small made-up database;
+CI runs it again in a container with 1 GB of memory.
 
 ```
 src/
@@ -363,6 +367,8 @@ src/
   elo.ts       Elo ratings and forecast calibration
   tennis.ts    queries behind the tools
   server.ts    the MCP server and its ten tools
+  db.ts        the read-only database
+  sql.ts, sql-worker.ts  run_sql's own process and its limits
   stdio.ts, http.ts, cli.ts
 skills/        the five Agent Skills
 test/          node:test suites

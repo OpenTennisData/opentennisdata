@@ -24,3 +24,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: node eval/run.mjs --check
+      # run_sql's limits on a machine the size of the hosted server: half a
+      # processor and 1 GB, where a query that got past them would be fatal.
+      - name: run_sql attacks in 1 GB
+        run: >
+          docker run --rm --memory=1g --memory-swap=1g --cpus=0.5 --user node
+          -v "$PWD:/app:ro" -w /app node:24-slim
+          node --test test/sql-process.test.mjs
