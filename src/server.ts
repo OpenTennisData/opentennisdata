@@ -12,7 +12,7 @@ import {
   surfaceSplits, tournamentDraw, years,
 } from './tennis.js';
 
-export const VERSION = '0.1.2';
+export const VERSION = '0.1.3';
 
 // ── The database, opened once and reopened after a sync ───────────────────
 
