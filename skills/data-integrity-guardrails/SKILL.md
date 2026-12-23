@@ -87,9 +87,10 @@ differs from official records.
 
 ## Writing SQL with run_sql
 
-Only when the server lists `run_sql`: the hosted server at mcp.opentennisdata.com leaves
-it out. Without it, a question that needs a custom query cannot be answered on that
-server: say so, as rule 9 asks, give what the other tools show, and do not estimate.
+Only when the server lists `run_sql`: a server can leave it out. Without it, a question
+that needs a custom query cannot be answered on that server: say so, as rule 9 asks, give
+what the other tools show, and do not estimate. The same goes for a query that is stopped
+at a limit and cannot be made smaller.
 
 - Use `player_matches` for anything per player. It holds every match twice, once from
   each side.

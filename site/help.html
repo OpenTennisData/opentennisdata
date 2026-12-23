@@ -53,7 +53,7 @@
 <h2 id="what-it-is">What it is</h2>
 <p>The hosted server is an MCP server at <code>https://mcp.opentennisdata.com/mcp</code>. Any AI app that supports remote MCP servers can connect to it.</p><ul>
 <li><strong>Free and open:</strong> no account, no sign-in and no API key.</li>
-<li><strong>Read-only:</strong> it has nine tools, and every one only reads the tennis database. It cannot change anything.</li>
+<li><strong>Read-only:</strong> it has ten tools, and every one only reads the tennis database. It cannot change anything.</li>
 <li><strong>Honest about gaps:</strong> each answer carries notes when it rests on thin data, and a credit line for the source.</li>
 </ul>
 
@@ -113,7 +113,7 @@
 <h2 id="limits">Limits</h2>
 <ul>
 <li><strong>Rate limit:</strong> 60 requests a minute per caller. Above it, the server replies with a rate limit message that says how many seconds to wait.</li>
-<li><strong>No free-form queries:</strong> the hosted server has no SQL tool. Questions that rank many players at once, such as the biggest upsets in a tournament’s history, need a local copy.</li>
+<li><strong>Custom queries:</strong> for questions that rank many players at once, such as the biggest upsets in a tournament’s history, your app can write its own read-only database query with the <code>run_sql</code> tool. Each query gets 5 seconds, up to 500 rows and up to 1 MB. The limit is 10 queries a minute per caller.</li>
 <li><strong>Long lists are paged:</strong> match lists come in pages. Records and counts come from each tool’s totals, not from counting the rows shown.</li>
 </ul>
 
@@ -123,6 +123,7 @@
 <tbody>
 <tr><td>The app cannot connect</td><td data-l="Cause:">The address is missing its <code>/mcp</code> ending, or the app does not support remote MCP servers</td><td data-l="Fix:">Paste the full address, and check your app’s documentation for custom connectors</td></tr>
 <tr><td>A “Rate limit” message</td><td data-l="Cause:">Too many requests in one minute</td><td data-l="Fix:">Wait the number of seconds in the message and ask again</td></tr>
+<tr><td>A custom query is stopped or refused</td><td data-l="Cause:">It went over the time or memory limit, or the server is busy</td><td data-l="Fix:">Ask for fewer years or players, wait a minute, or run your own copy</td></tr>
 <tr><td>A name is refused with a list of players</td><td data-l="Cause:">The name fits several players</td><td data-l="Fix:">Use the full name, such as “Venus Williams”, or the player id from the list</td></tr>
 <tr><td>“No player matches”</td><td data-l="Cause:">A spelling the search could not place</td><td data-l="Fix:">Ask the app to search players with part of the name</td></tr>
 <tr><td>A statistic is missing</td><td data-l="Cause:">It was never recorded for that era or tour</td><td data-l="Fix:">Ask what the data covers for those years</td></tr>
@@ -133,7 +134,7 @@
 </table>
 
 <h2 id="run-it-on-your-own-machine">Run it on your own machine</h2>
-<p>A local copy adds a tenth tool, <code>run_sql</code>, for your own read-only queries. It needs Node 20 or later. The download is about 470 MB and builds a 120 MB database.</p><div class="code"><header><span>bash</span><button class="cp" type="button" data-copy="npx -y opentennisdata sync
+<p>A local copy has the same ten tools, with more room for custom queries and no limit on how many you send. It needs Node 20 or later. The download is about 470 MB and builds a 120 MB database.</p><div class="code"><header><span>bash</span><button class="cp" type="button" data-copy="npx -y opentennisdata sync
 claude mcp add opentennisdata -- npx -y opentennisdata">Copy</button></header><pre tabindex="0"><code>npx -y opentennisdata sync
 claude mcp add opentennisdata -- npx -y opentennisdata</code></pre></div><p>The <a href="https://github.com/OpenTennisData/opentennisdata#readme">README</a> has the setup for Claude Desktop and Cursor, and the five optional skills that teach an AI app to read tennis data carefully.</p>
 

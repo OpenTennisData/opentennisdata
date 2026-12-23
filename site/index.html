@@ -271,7 +271,7 @@ footer a{color:var(--fg2)}
         <span class="lbl">// connect</span>
         <div class="intro">
           <h2 id="connect-h">Connect your client</h2>
-          <p class="muted">Use the hosted server, with nothing to install, or run it on your own machine, which adds run_sql for your own queries. Running locally downloads the data once: about 470 MB, unpacked into a 120 MB DuckDB database.</p>
+          <p class="muted">Use the hosted server, with nothing to install, or run it on your own machine, with more room for your own queries. Running locally downloads the data once: about 470 MB, unpacked into a 120 MB DuckDB database.</p>
         </div>
       </div>
       <div class="body">
@@ -402,7 +402,7 @@ const tools = [
   ['tournament_draw','One edition\'s draw, round by round, with the event\'s past champions.'],
   ['elo','Elo on any date, peaks and best 52 weeks, calibrated win chances, and whether two players ever met.'],
   ['data_coverage','Where the data ends, and which columns are filled for which years.'],
-  ['run_sql','One read-only SELECT on the database, with row and time limits. On your own machine only: the hosted server leaves it out.'],
+  ['run_sql','One read-only SELECT on the database, with limits on rows, size, memory and time.'],
 ];
 const skills = [
   ['data-integrity-guardrails','Empty is not zero, walkovers are not matches, small samples are called small, the two tours stay apart, and when the data can\'t answer, the answer says so.'],

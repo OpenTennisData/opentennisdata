@@ -11,8 +11,8 @@ A free kit for asking AI agents about professional tennis. It has three parts:
 ## Quick start
 
 **Hosted.** Point any MCP client at `https://mcp.opentennisdata.com/mcp`. There is
-nothing to install. The hosted server has nine of the ten tools: `run_sql` runs only on
-your own machine.
+nothing to install. It has all ten tools, with tighter limits on `run_sql` than a server
+on your own machine.
 
 - **Claude Code**: `claude mcp add --transport http opentennisdata https://mcp.opentennisdata.com/mcp`
 - **Claude Desktop and claude.ai**: Settings → Connectors → Add custom connector, then
@@ -104,7 +104,7 @@ skill.
 | `tournament_draw` | One edition's draw by round, with the event's past champions; editions linked across renames |
 | `elo` | Ratings on a date, peaks, best 52 weeks, Elo top N, and calibrated win chances between two players, Bo3 and Bo5 |
 | `data_coverage` | Where the data ends, which columns are filled for which years, the schema and code tables |
-| `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row, size, memory and time limits. Local server only: the hosted server leaves it out |
+| `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row, size, memory and time limits: 500 rows and 5 seconds on the hosted server, 1,000 rows and 10 seconds on your own machine |
 
 Every result carries `coverage_notes` when the answer rests on thin data (missing
 statistics, small samples, sparse ranking years) and the credit line for the data.
@@ -179,11 +179,12 @@ The database opens read-only, with external file and network access off, communi
 extensions off, a memory cap and the configuration locked. `run_sql` accepts one
 SELECT statement and runs it in a process of its own, one query at a time. A query that
 goes over the time or memory limit ends with that process, and an answer stops at 1 MB,
-so a slow, heavy or hostile query neither holds up the other tools nor takes the server
-down. `node scripts/load-check.mjs <url>` checks a running server: it times
+so a slow, heavy or hostile query cannot block the other tools or take the server down.
+It can slow them while it runs: on the hosted server (half a processor, 1 GB),
+`head_to_head` took 0.3 seconds alone and 0.75 under six heavy queries. `node scripts/load-check.mjs <url>` checks a running server: it times
 `head_to_head` alone and while heavy `run_sql` queries run.
-The hosted server at `mcp.opentennisdata.com` runs with
-`OPENTENNISDATA_HOSTED_SQL=off`, so it has nine tools.
+The hosted server at `mcp.opentennisdata.com` runs with these defaults and the settings
+for a 1 GB machine behind a load balancer.
 
 The [`Dockerfile`](Dockerfile) builds an image with the database baked in, serving on
 port 8080 as a non-root user, with a health check:
@@ -264,7 +265,7 @@ three grader votes per answer):
 | Cost of the answers | $2.81 | $3.92 |
 
 These scores are for the local server, with `run_sql`: 10 of the 41 answers in each
-condition used it. The hosted server leaves `run_sql` out and has not been measured.
+condition used it. The hosted server, with its tighter limits, has not been measured.
 
 The skills matter most on analysis. In the first full run, on 20 December, answers with
 tools alone missed three analyses the skills caught: that Federer and Sinner never met,
