@@ -41,3 +41,20 @@ Figures from Jeff Sackmann / Tennis Abstract data, CC BY-NC-SA 4.0.
   the ATP and WTA Finals under all their names. Two events that share a city name stay
   apart when they ran in the same season.
 - **A handful of source rows** with the same player on both sides were dropped.
+
+## Matches from TennisMyLife (June 2026 on)
+
+The hosted server has them; a local copy does only if its owner added the files.
+`source` says `tennismylife` on these rows; `stats_source` says it where only the serve
+numbers are theirs. Checked against 2,650 matches both sources have: 10 scores differ or
+lack tiebreak points, and there the Tennis Abstract score is kept.
+
+- **WTA ranks** can be from a week or two before or after the event. Wimbledon 2026 has
+  none: the source's ranks there already counted the results of Wimbledon.
+- **Service games** in 26 matches, mostly the BJK Cup play-offs of November 2026, did not
+  add up to the score. They are left empty, so hold and break rates skip those matches.
+- **Match length** is missing for WTA Wimbledon 2026.
+- **Queen's Club 2026 (WTA)** lacks one first-round match.
+- **Three WTA scores** cannot be complete: Pridankina–Badosa 7-5 0-0 (Hong Kong),
+  Zakharova–Stefanini 6-2 5-2 (Chennai) and Klimovicova–Hennemann 6-4 6-3 4-6 (BJK Cup).
+- **New players** have ids such as `atp:tml-m0x5`, and no birth date.

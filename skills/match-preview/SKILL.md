@@ -67,5 +67,5 @@ Lead with the forecast and the two or three things most likely to decide the mat
   date order. Check before you write.
 - **The data ends at a fixed date.** Write "as of" it; injuries and results after it
   are not in the data.
-- Close with the credit line:
-  Data from Tennis Abstract. Credit and license: https://opentennisdata.com/#license
+- Close with the credit line of the tool results:
+  Data from Tennis Abstract and TennisMyLife. Credit and license: https://opentennisdata.com/#license

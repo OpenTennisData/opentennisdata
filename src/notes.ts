@@ -5,7 +5,12 @@
 // The short credit every result ends with. The license asks for Jeff Sackmann and
 // the license itself by name, and lets a link carry both: the linked section must.
 export const FULL_CREDIT_URL = 'https://opentennisdata.com/#license';
-export const ATTRIBUTION = `Data from Tennis Abstract. Credit and license: ${FULL_CREDIT_URL}`;
+const creditTo = (who: string) => `Data from ${who}. Credit and license: ${FULL_CREDIT_URL}`;
+export const ATTRIBUTION = creditTo('Tennis Abstract');
+// For a database that also holds TennisMyLife's rows (dataset_info says so):
+// its author gave permission on condition of this credit.
+export const ATTRIBUTION_WITH_TML = creditTo('Tennis Abstract and TennisMyLife');
+export const creditLine = (meta: Record<string, string>) => (meta['tennismylife'] ? ATTRIBUTION_WITH_TML : ATTRIBUTION);
 
 export const ELO_NOTE = 'Elo is calculated by Open Tennis Data from these results (538-style; data_coverage has the method). '
   + 'ATP and WTA ratings are separate scales: never compare a man\'s rating with a woman\'s.';
@@ -46,6 +51,18 @@ export class Notes {
   dataEnd(meta: Record<string, string>, tour: string) {
     const m = meta[`${tour}_last_match`], r = meta[`${tour}_last_ranking`];
     if (m) this.add(`The ${tour.toUpperCase()} data ends at ${m} (tournament start dates)${r ? `, rankings at ${r}` : ''}: say "as of" that date; nothing later is in it.`);
+    if (m && r && Date.parse(m) - Date.parse(r) > 45 * 864e5) {
+      this.add(`Weekly rankings stop at ${r}, well before the matches: a current rank, a best rank or a time at No. 1 is as of ${r}, and a later one is not in this data.`);
+    }
+    return this;
+  }
+
+  /** A filter on the opponent's rank passes over matches that have no rank: name the events left without any. */
+  noRanks(meta: Record<string, string>, tour: string, f: { opponent_rank_max?: number; year?: number }) {
+    if (!f.opponent_rank_max || !meta['tennismylife']) return this;
+    const events = ((JSON.parse(meta['tennismylife']) as { ranks_dropped?: string[] }).ranks_dropped ?? [])
+      .filter(e => e.startsWith(tour.toUpperCase()) && (!f.year || e.endsWith(String(f.year))));
+    if (events.length) this.add(`A rank filter leaves out matches with no rank on record. That includes all of ${events.join(', ')}: the ranks in the source are from a later week, so they were left empty.`);
     return this;
   }
 
@@ -94,6 +111,6 @@ function compactYears(ys: number[]): string {
 }
 
 /** The footer every text result ends with. */
-export function footer(notes: string[]): string {
-  return `${notes.length ? `\n\nNotes:\n${notes.map(n => `- ${n}`).join('\n')}` : ''}\n\n${ATTRIBUTION}`;
+export function footer(notes: string[], credit = ATTRIBUTION): string {
+  return `${notes.length ? `\n\nNotes:\n${notes.map(n => `- ${n}`).join('\n')}` : ''}\n\n${credit}`;
 }

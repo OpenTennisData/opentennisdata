@@ -6,12 +6,16 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { ATTRIBUTION, FULL_CREDIT_URL } from '../dist/notes.js';
+import { ATTRIBUTION, ATTRIBUTION_WITH_TML, FULL_CREDIT_URL } from '../dist/notes.js';
 import { dbPath } from '../dist/paths.js';
 import { createServer } from '../dist/server.js';
 
 const skip = existsSync(dbPath()) ? false : `no database at ${dbPath()}`;
 let client;
+// Who the database under test says its rows come from: with TennisMyLife's
+// matches (the default sync) or without (a release).
+let withTml = false;
+let credit = ATTRIBUTION;
 
 before(async () => {
   if (skip) return;
@@ -19,6 +23,9 @@ before(async () => {
   await createServer().connect(a);
   client = new Client({ name: 'test', version: '0' });
   await client.connect(b);
+  const r = await client.callTool({ name: 'run_sql', arguments: { sql: "SELECT count(*) AS n FROM matches WHERE source = 'tennismylife'" } });
+  withTml = !r.isError && Number(r.structuredContent.rows[0].n) > 0;
+  if (withTml) credit = ATTRIBUTION_WITH_TML;
 });
 after(async () => { await client?.close(); });
 
@@ -27,8 +34,8 @@ async function call(name, args) {
   const text = r.content.map(c => c.text).join('\n');
   if (!r.isError) {
     assert.ok(Array.isArray(r.structuredContent.coverage_notes), `${name}: coverage_notes`);
-    assert.equal(r.structuredContent.attribution, ATTRIBUTION, `${name}: attribution`);
-    assert.ok(text.includes(ATTRIBUTION), `${name}: credit line in the text`);
+    assert.equal(r.structuredContent.attribution, credit, `${name}: attribution`);
+    assert.ok(text.includes(credit), `${name}: credit line in the text`);
   }
   assert.doesNotMatch(text, /smashpoint/i, `${name}: no sponsor line in tool results`);
   return { ...r, text, data: r.structuredContent };
@@ -36,17 +43,19 @@ async function call(name, args) {
 
 test('the short credit links to a section that gives the full one', () => {
   assert.match(ATTRIBUTION, /^Data from Tennis Abstract\. /);
-  assert.ok(ATTRIBUTION.endsWith(FULL_CREDIT_URL));
+  assert.match(ATTRIBUTION_WITH_TML, /^Data from Tennis Abstract and TennisMyLife\. /);
+  for (const line of [ATTRIBUTION, ATTRIBUTION_WITH_TML]) assert.ok(line.endsWith(FULL_CREDIT_URL));
   const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   const section = page.split(`id="${new URL(FULL_CREDIT_URL).hash.slice(1)}"`)[1]?.split('</section>')[0] ?? '';
   assert.match(section, /Jeff Sackmann/);
+  assert.match(section, /stats\.tennismylife\.org/);
   assert.match(section, /creativecommons\.org\/licenses\/by-nc-sa\/4\.0/);
 });
 
 test('the skills give the same credit line as the tools', () => {
   for (const skill of ['data-integrity-guardrails', 'match-preview', 'prime-versus-prime']) {
     const text = readFileSync(new URL(`../skills/${skill}/SKILL.md`, import.meta.url), 'utf8');
-    assert.ok(text.includes(ATTRIBUTION), `${skill}: credit line`);
+    assert.ok(text.includes(ATTRIBUTION_WITH_TML), `${skill}: credit line`);
   }
 });
 
@@ -150,9 +159,10 @@ test('Federer: 1251-275, 103 titles', { skip }, async () => {
   assert.equal(r.data.titles_by_category.grand_slam, 20);
 });
 
-test('Djokovic: 101 titles, 24 Slams, 7 year-end finals (one by walkover)', { skip }, async () => {
+test('Djokovic: 101 titles (102 with Beijing 2026), 24 Slams, 7 year-end finals (one by walkover)', { skip }, async () => {
   const r = await call('player_profile', { player: 'Novak Djokovic' });
-  assert.equal(r.data.titles_total, 101);
+  assert.equal(r.data.titles_total, withTml ? 102 : 101);
+  assert.equal(r.data.coverage_notes.some(n => /Weekly rankings stop at 2026-06-08/.test(n)), withTml, 'say so when rankings end before the matches');
   assert.equal(r.data.titles_by_category.grand_slam, 24);
   assert.equal(r.data.titles_by_category.tour_finals, 7);
   assert.equal(r.data.titles_by_category.masters, 40);
@@ -275,7 +285,7 @@ test('Elo: Sinner tops the ATP list; cross-tour comparison refused; estimate lab
   // Sinner peaked during Roland Garros 2026 and lost later in it: the peak and the
   // lower latest rating share the event's start date, and the result says why.
   const sinner = await call('elo', { player: 'Sinner' });
-  assert.ok(sinner.data.coverage_notes.some(n => /Overall and Clay peaks dated 2026-05-25 came earlier in that event/.test(n)));
+  assert.equal(sinner.data.coverage_notes.some(n => /Overall and Clay peaks dated 2026-05-25 came earlier in that event/.test(n)), !withTml, 'only while that event is his latest');
   const federer = await call('elo', { player: 'Federer' });
   assert.ok(!federer.data.coverage_notes.some(n => /came earlier in that event/.test(n)));
 });
@@ -341,7 +351,7 @@ const names = r => r.data.leaders.map(x => x.name);
 
 test('leaders: titles and wins match the known records and the other tools', { skip }, async () => {
   const men = await call('leaders', { tour: 'atp', stat: 'titles', limit: 3 });
-  assert.deepEqual(men.data.leaders.map(x => [x.name, x.value]), [['Jimmy Connors', 109], ['Roger Federer', 103], ['Novak Djokovic', 101]]);
+  assert.deepEqual(men.data.leaders.map(x => [x.name, x.value]), [['Jimmy Connors', 109], ['Roger Federer', 103], ['Novak Djokovic', withTml ? 102 : 101]]);
   const slams = await call('leaders', { tour: 'wta', stat: 'titles', category: ['grand_slam'], limit: 3 });
   assert.deepEqual(slams.data.leaders.map(x => [x.name, x.value]), [['Serena Williams', 23], ['Steffi Graf', 22], ['Martina Navratilova', 18]]);
   assert.equal(slams.data.ties_left_out, 1, 'Evert has 18 too, and the answer says one more is level');
@@ -405,7 +415,7 @@ const situation = (r, s) => r.data.situations.find(x => x.situation === s);
 test('pressure: Nishikori is exceptional in deciding sets, Djokovic in tie-breaks is not beyond his level', { skip }, async () => {
   const n = await call('pressure', { player: 'Nishikori' });
   const d = situation(n, 'deciding_sets');
-  assert.deepEqual([d.won, d.lost, d.verdict], [158, 60, 'above']);
+  assert.deepEqual([d.won, d.lost, d.verdict], [withTml ? 159 : 158, 60, 'above']);
   assert.ok(d.difference > 1.5 * d.luck_margin);
   // The same count as player_matches gives, and figures that add up.
   const m = await call('player_matches', { player: 'Nishikori', limit: 1 });
@@ -416,7 +426,7 @@ test('pressure: Nishikori is exceptional in deciding sets, Djokovic in tie-break
   assert.equal(situation(n, 'after_losing_first_set').total + situation(n, 'after_winning_first_set').total <= 682, true);
   const j = await call('pressure', { player: 'Djokovic', situation: 'tiebreaks' });
   assert.equal(j.data.situations.length, 1);
-  assert.deepEqual([j.data.situations[0].won, j.data.situations[0].lost, j.data.situations[0].verdict], [350, 188, 'within_luck']);
+  assert.deepEqual([j.data.situations[0].won, j.data.situations[0].lost, j.data.situations[0].verdict], [...(withTml ? [358, 192] : [350, 188]), 'within_luck']);
   assert.match(j.text, /expected 6\d(\.\d)?%.*within luck/);
 });
 
@@ -449,4 +459,28 @@ test('pressure: finals allow for finalists who beat their Elo too; Federer is wi
   const f = await call('pressure', { player: 'Roger Federer', situation: 'finals' });
   const [x] = f.data.situations;
   assert.deepEqual([x.won, x.lost, x.verdict], [103, 53, 'within_luck']);
+});
+
+test('TennisMyLife matches: marked as such, found by id, and rank filters name what they miss', { skip }, async t => {
+  if (!withTml) return t.skip('this database has Tennis Abstract data only');
+  const cov = await call('data_coverage', {});
+  assert.match(cov.text, /Later matches from TennisMyLife \(https:\/\/stats\.tennismylife\.org\)/);
+  assert.match(cov.text, /not to be passed on/);
+  const add = cov.data.dataset.tennismylife;
+  const { rows: [n] } = (await call('run_sql', { sql: `SELECT count(*) FILTER (tour = 'atp') AS atp, count(*) FILTER (tour = 'wta') AS wta,
+    count(*) FILTER (tourney_date <= '2026-05-25') AS early, count(DISTINCT (tour, winner_id, loser_id, round, event_id, year)) AS once, count(*) AS n
+    FROM matches WHERE source = 'tennismylife'` })).data;
+  assert.deepEqual([n.atp, n.wta, n.early, n.once], [add.matches.atp, add.matches.wta, 0, n.n]);
+  // Every title in the data belongs to one player, and every added event has a champion.
+  const { rows: [x] } = (await call('run_sql', { sql: "SELECT count(*) AS n, count(champion_id) AS c FROM tournaments WHERE tourney_date > '2026-05-25' AND category NOT IN ('team', 'other')" })).data;
+  assert.equal(x.n, x.c);
+  const fresh = (await call('run_sql', { sql: "SELECT player_id, name FROM players WHERE player_id LIKE '%:tml-%' ORDER BY matches DESC, player_id LIMIT 1" })).data.rows[0];
+  const p = await call('player_profile', { player: fresh.player_id });
+  assert.equal(p.data.player.name, fresh.name);
+  if (add.ranks_dropped.includes('WTA Wimbledon 2026')) {
+    const top = await call('player_matches', { player: 'Noskova', year: 2026, opponent_rank_max: 10 });
+    assert.ok(top.data.coverage_notes.some(s => /includes all of WTA Wimbledon 2026/.test(s)));
+    const men = await call('player_matches', { player: 'Sinner', year: 2026, opponent_rank_max: 10 });
+    assert.ok(!men.data.coverage_notes.some(s => /no rank on record/.test(s)));
+  }
 });

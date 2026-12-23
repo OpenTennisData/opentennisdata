@@ -39,7 +39,8 @@ npx -y opentennisdata sync
 
 `sync` downloads the source CSVs (about 470 MB unpacked) and builds
 `~/.opentennisdata/tennis.duckdb` (about 120 MB), which takes a few seconds once the
-download is done. `npx -y opentennisdata info` shows what was built and where the data
+download is done. Its matches end with the 2026 French Open: [Later matches](#later-matches)
+says how to add the rest of the season. `npx -y opentennisdata info` shows what was built and where the data
 ends. Set `OPENTENNISDATA_HOME` to keep the data somewhere else.
 
 Then connect a client. Each snippet starts the server over stdio, with all twelve tools.
@@ -156,7 +157,9 @@ the same layout.
 writes one Parquet file per table, the DuckDB file and a `manifest.json` with row counts,
 the build date and the upstream version. Releases are dated (`2026.12.20`). A build
 fails if keys are not unique or a match points to an unknown player or event. A release
-fails if a table lost rows, unless `--allow-shrink` is given.
+fails if a table lost rows, unless `--allow-shrink` is given, and always if the database
+holds TennisMyLife data, which may not be redistributed: the releases have Tennis Abstract
+data only.
 
 The **Data refresh** workflow (`.github/workflows/refresh.yml`) syncs, builds, runs the
 full test suite against the new database and publishes a GitHub release only when
@@ -164,6 +167,43 @@ something changed since the last one: the source files (the manifest's
 `inputs_sha256`) or the code that builds the tables. It runs by hand for now; its
 weekly schedule is written in and commented out. While the source stays frozen, a
 weekly run would find nothing new.
+
+### Later matches
+
+The hosted server also has the matches from June to November 2026. They come from
+[TennisMyLife](https://stats.tennismylife.org), whose author allows this project to use
+them there. The files may not be passed on, so they are not in this repository, its
+releases or the npm package, and `sync` does not download them. For your own copy, add
+them yourself, or use files of your own.
+
+**TennisMyLife's files**
+
+1. Download `2026.csv` (ATP) and `2026_wta.csv` (WTA) from TennisMyLife's
+   [match database](https://stats.tennismylife.org/tennis-match-database) into a folder.
+   Read the usage terms on that page: personal, educational and non-commercial research
+   use only.
+2. Build with that folder:
+
+```bash
+npx -y opentennisdata sync --tennismylife ./tennismylife
+```
+
+This adds the events that start after the archive ends (about 2,700 matches) and serve
+statistics the archive lacks for early 2026. It never changes a value the archive has. The
+`source` and `stats_source` columns say which rows are TennisMyLife's, and the tools'
+results then credit it too. Weekly rankings still end on 2026-06-08.
+
+Later syncs keep the files. Give the folder again to replace them with newer ones, or
+`--no-tennismylife` to leave them out. Do not pass on the files, or a database built with
+them.
+
+**Files of your own**
+
+`sync --source <folder>` builds from any folder, URL or tarball in the layout of Jeff
+Sackmann's repositories: `atp_players.csv`, `atp_matches_2026.csv`,
+`atp_rankings_current.csv`, and the same for `wta`. It is used instead of the default
+source, so it must hold every season you want, and its matches must use the player ids in
+its player files.
 
 ## Running a hosted server
 
@@ -403,7 +443,11 @@ site/          the landing page
 `tennis_wta` repositories, licensed
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The data files
 and the derived tables keep that license: credit required, non-commercial use only,
-share alike. See [DATA_LICENSE.md](DATA_LICENSE.md).
+share alike.
+
+On the hosted server, matches after June 2026 by
+[TennisMyLife](https://stats.tennismylife.org), used with permission. They are not in this
+repository or its releases. See [DATA_LICENSE.md](DATA_LICENSE.md).
 
 **Code, skills and docs:** [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE).
 The Apache license does not cover the data. The figures the guardrails skill quotes

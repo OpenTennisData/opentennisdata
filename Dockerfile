@@ -9,6 +9,8 @@
 #
 # The image holds CC BY-NC-SA 4.0 data: whoever runs it must keep the credit
 # and the license (see DATA_LICENSE.md), and may not run it commercially.
+# With a database that also holds TennisMyLife's data (sync --tennismylife), which
+# may not be passed on, never push the image to a public registry.
 
 ARG NODE_IMAGE=node:24-slim
 

@@ -104,8 +104,8 @@
 
 <h2 id="what-the-data-covers">What the data covers</h2>
 <ul>
-<li><strong>Scope:</strong> ATP and WTA tour-level singles main draws since 1968: Grand Slams, Masters and WTA 1000 events, other tour events, the year-end finals, the Olympics, and the Davis Cup and Billie Jean King Cup. It holds about 361,000 matches.</li>
-<li><strong>Where it ends:</strong> the last tournament in the data started on 25 May 2026, and rankings run to 8 June 2026. It is not live. The <code>data_coverage</code> tool always states the current end date.</li>
+<li><strong>Scope:</strong> ATP and WTA tour-level singles main draws since 1968: Grand Slams, Masters and WTA 1000 events, other tour events, the year-end finals, the Olympics, and the Davis Cup and Billie Jean King Cup. It holds about 364,000 matches.</li>
+<li><strong>Where it ends:</strong> on the hosted server, matches run to the team finals of November 2026, and weekly rankings to 8 June 2026. It is not live. The <code>data_coverage</code> tool always states the current end date.</li>
 <li><strong>Not included:</strong> doubles, live scores, and Challenger or ITF events.</li>
 <li><strong>Rankings:</strong> ATP from 1973 and WTA from 1984. Some weekly lists are missing in the source, so counts of weeks at No. 1 run below official totals.</li>
 <li><strong>Serve and return statistics:</strong> ATP from 1991 and WTA from 2003, partial until 2016. A missing statistic is missing, never zero.</li>
@@ -131,20 +131,21 @@
 <tr><td>A name is refused with a list of players</td><td data-l="Cause:">The name fits several players</td><td data-l="Fix:">Use the full name, such as “Venus Williams”, or the player id from the list</td></tr>
 <tr><td>“No player matches”</td><td data-l="Cause:">A spelling the search could not place</td><td data-l="Fix:">Ask the app to search players with part of the name</td></tr>
 <tr><td>A statistic is missing</td><td data-l="Cause:">It was never recorded for that era or tour</td><td data-l="Fix:">Ask what the data covers for those years</td></tr>
-<tr><td>The answer stops in 2026</td><td data-l="Cause:">The data ends with the tournaments that started on 25 May 2026</td><td data-l="Fix:">Treat recent form and rankings as “as of” that date</td></tr>
+<tr><td>The answer stops in 2026</td><td data-l="Cause:">The data ends with the 2026 season, and weekly rankings end on 8 June 2026</td><td data-l="Fix:">Treat recent form and rankings as “as of” that date</td></tr>
 <tr><td>A number differs from an official record</td><td data-l="Cause:">A known difference in the source data</td><td data-l="Fix:">See the list of known differences linked above</td></tr>
 <tr><td>No verdict between a man and a woman</td><td data-l="Cause:">The two tours’ ratings are separate scales</td><td data-l="Fix:">Compare players within one tour</td></tr>
 </tbody>
 </table>
 
 <h2 id="run-it-on-your-own-machine">Run it on your own machine</h2>
-<p>A local copy has the same twelve tools, with more room for custom queries and no limit on how many you send. It needs Node 20 or later. The download is about 470 MB and builds a 120 MB database.</p><div class="code"><header><span>bash</span><button class="cp" type="button" data-copy="npx -y opentennisdata sync
+<p>A local copy has the same twelve tools, with more room for custom queries and no limit on how many you send. It needs Node 20 or later. The download is about 470 MB and builds a 120 MB database. Its matches end with the 2026 French Open. To add later ones, download them yourself and follow <a href="https://github.com/OpenTennisData/opentennisdata#later-matches">Later matches</a> in the README.</p><div class="code"><header><span>bash</span><button class="cp" type="button" data-copy="npx -y opentennisdata sync
 claude mcp add opentennisdata -- npx -y opentennisdata">Copy</button></header><pre tabindex="0"><code>npx -y opentennisdata sync
 claude mcp add opentennisdata -- npx -y opentennisdata</code></pre></div><p>The <a href="https://github.com/OpenTennisData/opentennisdata#readme">README</a> has the setup for Claude Desktop and Cursor, and the six optional skills that teach an AI app to read tennis data carefully.</p>
 
 <h2 id="credit-and-license">Credit and license</h2>
 <ul>
-<li><strong>Data:</strong> Jeff Sackmann / <a href="https://www.tennisabstract.com/">Tennis Abstract</a> (tennis_atp and tennis_wta), licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Credit it when you use the data. Non-commercial use only, and adaptations carry the same license.</li>
+<li><strong>Data to June 2026:</strong> Jeff Sackmann / <a href="https://www.tennisabstract.com/">Tennis Abstract</a> (tennis_atp and tennis_wta), licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Credit it when you use the data. Non-commercial use only, and adaptations carry the same license.</li>
+<li><strong>Matches after June 2026:</strong> <a href="https://stats.tennismylife.org">TennisMyLife</a>, used with permission given to this project. Credit it too. Ask TennisMyLife before you reuse its data elsewhere.</li>
 <li><strong>Code, skills and docs:</strong> Apache License 2.0.</li>
 <li><strong>Support:</strong> Open Tennis Data is supported by <a href="https://smashpoint.pro">Smashpoint.pro</a>. The tools’ answers carry no sponsor content.</li>
 </ul>

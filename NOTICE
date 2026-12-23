@@ -8,4 +8,8 @@ The tennis data is not covered by the Apache License. It comes from
 Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta) and is licensed under
 CC BY-NC-SA 4.0, as are the tables derived from it (Elo ratings, forecast
 calibration, coverage) and the figures quoted from it in
-skills/data-integrity-guardrails/references/. See DATA_LICENSE.md.
+skills/data-integrity-guardrails/references/.
+
+The hosted server also uses match data from TennisMyLife
+(https://stats.tennismylife.org), with permission given to this project. That
+data is not part of this repository or its releases. See DATA_LICENSE.md.

@@ -9,10 +9,20 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { DuckDBInstance } from '@duckdb/node-api';
 import { dbPath } from '../dist/paths.js';
 import { QUESTIONS } from '../eval/questions.mjs';
 
-const skip = existsSync(dbPath()) ? false : `no database at ${dbPath()}`;
+// The answers stop in June 2026, so the runner refuses a database that holds
+// TennisMyLife's later matches: there, only the refusal is tested.
+async function holdsTennisMyLife() {
+  const db = await DuckDBInstance.create(dbPath(), { access_mode: 'READ_ONLY' });
+  const c = await db.connect();
+  try { return (await c.runAndReadAll("SELECT 1 FROM dataset_info WHERE key = 'tennismylife'")).currentRowCount > 0; } finally { c.closeSync(); db.closeSync(); }
+}
+const noDb = existsSync(dbPath()) ? false : `no database at ${dbPath()}`;
+const later = !noDb && await holdsTennisMyLife();
+const skip = noDb || (later && 'this database holds matches after the answers stop');
 const run = promisify(execFile);
 
 // Every turn reports 1,000 input and 200 output tokens: $0.008 on Opus 5.5.
@@ -63,6 +73,18 @@ async function evalRun(url, args) {
   const summary = existsSync(join(out, 'summary.md')) ? readFileSync(join(out, 'summary.md'), 'utf8') : '';
   return { code: r.code ?? 0, stdout: r.stdout, stderr: r.stderr, graded, summary };
 }
+
+test('the runner refuses a database with later matches, before any API call', { skip: noDb || (!later && 'this database has Tennis Abstract data only') }, async () => {
+  const api = await fakeApi();
+  try {
+    const r = await evalRun(api.url, ['--only', 'F01']);
+    assert.notEqual(r.code, 0);
+    assert.match(r.stderr, /matches after June 2026.*--no-tennismylife/);
+    assert.equal(api.seen.requests, 0);
+  } finally {
+    api.server.close();
+  }
+});
 
 test('the runner answers, uses tools and skills, grades and summarises', { skip }, async () => {
   const api = await fakeApi();

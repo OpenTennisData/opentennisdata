@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import type { Scope } from './build.js';
 import { dataHome, dbPath } from './paths.js';
 import { DEFAULT_SOURCE, rebuild, sync } from './sync.js';
+import { TENNISMYLIFE_FROM, TENNISMYLIFE_PAGE } from './tennismylife.js';
 
 const HELP = `opentennisdata: ATP and WTA match data for AI agents, over MCP.
 
@@ -11,6 +12,7 @@ Usage
   opentennisdata serve [--http] [--port 3030] [--host 127.0.0.1]
                                      run the MCP server over stdio, or Streamable HTTP at /mcp
   opentennisdata sync [--source <url|folder|file.tar.gz>] [--scope tour|all]
+                      [--tennismylife <folder> | --no-tennismylife]
                                      download the data and build the database
   opentennisdata rebuild [--scope tour|all]
                                      rebuild the database from the CSVs already synced
@@ -20,7 +22,8 @@ Usage
                                      data-integrity-guardrails skill quotes
   opentennisdata release --out <dir> [--previous <manifest.json>] [--allow-shrink]
                                      write a release: Parquet per table, the DuckDB file,
-                                     manifest.json; refuses if a table lost rows
+                                     manifest.json; refuses if a table lost rows, or if the
+                                     database holds TennisMyLife data
 
 Scope: 'tour' (default, version 1) is tour-level singles main draws: Grand Slams,
 Masters / 1000s, other tour events, the finals, Olympics and team events.
@@ -31,8 +34,16 @@ Default source: ${DEFAULT_SOURCE}
   (an archive of Jeff Sackmann's tennis_atp / tennis_wta, June 2026; override with
    --source or OPENTENNISDATA_SOURCE. Any folder of CSVs in that layout works.)
 
-The data is CC BY-NC-SA 4.0 (Jeff Sackmann / Tennis Abstract): attribution
-required, non-commercial use only.
+Later matches: that archive ends with the 2026 French Open. To add what came after,
+download the season files (${TENNISMYLIFE_FROM}.csv, ${TENNISMYLIFE_FROM}_wta.csv) yourself from TennisMyLife,
+  ${TENNISMYLIFE_PAGE}
+and pass the folder they are in: sync --tennismylife <folder>. Later syncs keep them;
+--no-tennismylife leaves them out.
+
+The Tennis Abstract data is CC BY-NC-SA 4.0 (Jeff Sackmann): attribution
+required, non-commercial use only. TennisMyLife's files come under the terms on its
+page (personal, educational and non-commercial research use): credit it, and do not
+pass on its files or a database built with them.
 `;
 
 const [cmd = 'serve', ...rest] = process.argv.slice(2);
@@ -46,8 +57,20 @@ function scopeOf(v: string | undefined): Scope | undefined {
 async function main() {
   switch (cmd) {
     case 'sync': {
-      const { values } = parseArgs({ args: rest, options: { source: { type: 'string' }, scope: { type: 'string' } } });
-      await sync({ source: values.source, scope: scopeOf(values.scope), log: line => process.stdout.write(line + '\n') });
+      const { values } = parseArgs({
+        args: rest,
+        options: {
+          source: { type: 'string' }, scope: { type: 'string' },
+          tennismylife: { type: 'string' }, 'no-tennismylife': { type: 'boolean' },
+        },
+      });
+      if (values.tennismylife !== undefined && values['no-tennismylife']) throw new Error('--tennismylife and --no-tennismylife do not go together');
+      if (values.tennismylife === '') throw new Error('--tennismylife needs the folder the files are in');
+      await sync({
+        source: values.source, scope: scopeOf(values.scope),
+        tennismylife: values['no-tennismylife'] ? false : values.tennismylife,
+        log: line => process.stdout.write(line + '\n'),
+      });
       break;
     }
     case 'rebuild': {

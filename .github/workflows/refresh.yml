@@ -37,7 +37,7 @@ concurrency:
 env:
   OPENTENNISDATA_HOME: ${{ github.workspace }}/.otd
   # Files whose changes alter the built tables.
-  BUILD_CODE: src/build.ts src/elo.ts src/events.ts src/sync.ts
+  BUILD_CODE: src/build.ts src/elo.ts src/events.ts src/sync.ts src/tennismylife.ts
 
 jobs:
   refresh:

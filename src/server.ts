@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { CODES, COLUMN_NOTES } from './codes.js';
 import { NoDataError, QueryError, type Row, TennisDb, sqlMemoryMb } from './db.js';
 import { LEADER_STATS, type LeaderStat, STATS, isRate, leaders, statShare, stillPlaying } from './leaders.js';
-import { ATTRIBUTION, ELO_NOTE, FULL_CREDIT_URL, Notes, footer } from './notes.js';
+import { ATTRIBUTION, ELO_NOTE, FULL_CREDIT_URL, Notes, creditLine, footer } from './notes.js';
 import { dbPath } from './paths.js';
 import { type PressureRow, SITUATIONS, SITUATION_IDS, pressureLeaders, pressureProfile } from './pressure.js';
 import {
@@ -14,12 +14,14 @@ import {
   surfaceSplits, tournamentDraw, years,
 } from './tennis.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 // ── The database, opened once and reopened after a sync ───────────────────
 
 let current: { db: TennisDb; mtime: number } | null = null;
 let opening: Promise<TennisDb> | null = null;
+// The credit line of the open database: who its rows come from.
+let credit = ATTRIBUTION;
 
 export async function database(): Promise<TennisDb> {
   const path = dbPath();
@@ -30,6 +32,7 @@ export async function database(): Promise<TennisDb> {
   opening = (async () => {
     try {
       const db = await TennisDb.open(path);
+      credit = creditLine(await datasetMeta(db));
       const old = current;
       current = { db, mtime };
       old?.db.close();
@@ -50,8 +53,8 @@ type Result = { content: { type: 'text'; text: string }[]; structuredContent?: R
 const ok = (text: string, data: Row, notes: Notes): Result => {
   const list = notes.get();
   return {
-    content: [{ type: 'text', text: text + footer(list) }],
-    structuredContent: { ...data, coverage_notes: list, attribution: ATTRIBUTION },
+    content: [{ type: 'text', text: text + footer(list, credit) }],
+    structuredContent: { ...data, coverage_notes: list, attribution: credit },
   };
 };
 
@@ -100,7 +103,7 @@ function drawLine(m: Row): string {
 
 const resolvedNote = (input: string, r: { player: PlayerSummary; alternatives: PlayerSummary[]; guessed?: boolean }) =>
   r.guessed ? `No player is named "${input}"; read as the closest spelling, ${r.player.name} [${r.player.player_id}]. Check that this is the player meant.`
-    : /^(atp|wta):\d+$/i.test(input.trim()) || !r.alternatives.length ? false
+    : /^(atp|wta):(\d+|tml-[a-z0-9]+)$/i.test(input.trim()) || !r.alternatives.length ? false
       : `"${input}" was read as ${r.player.name} [${r.player.player_id}]; it also matched ${r.alternatives.map(a => `${a.name} [${a.player_id}]`).join(', ')}.`;
 
 const handText = (h: string | null) => (h === 'L' ? 'left-handed' : h === 'R' ? 'right-handed' : h === 'A' ? 'ambidextrous' : 'hand unknown');
@@ -163,7 +166,7 @@ const out = (shape: Record<string, z.ZodType>) =>
 
 // ── Server ──────────────────────────────────────────────────────────────────
 
-const instructions = (sql: boolean) => `Open Tennis Data: ATP and WTA tour-level singles since 1968 (Grand Slams, Masters / WTA 1000, other tour events, the finals, Olympics, Davis / BJK Cup), with serve and return statistics, weekly rankings, Elo ratings and a coverage table. Source: Tennis Abstract. Credit it when you use the data (credit and license: ${FULL_CREDIT_URL}).
+const instructions = (sql: boolean) => `Open Tennis Data: ATP and WTA tour-level singles since 1968 (Grand Slams, Masters / WTA 1000, other tour events, the finals, Olympics, Davis / BJK Cup), with serve and return statistics, weekly rankings, Elo ratings and a coverage table. Source: Tennis Abstract, and TennisMyLife for what came after it where the database holds that. Credit the data when you use it, with the line each result ends with (credit and license: ${FULL_CREDIT_URL}).
 
 - The data stops at a fixed date (data_coverage says which). Say "as of <that date>" for rankings, form and records; never present it as live.
 - Player ids carry their tour ('atp:104925', 'wta:216347'): ATP and WTA ids overlap. Tools take a name or an id; a name that fits several players is refused with the candidates.
@@ -339,7 +342,9 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     const res = await playerMatches(db, p.player_id, { opponent: opp?.player_id, filters: flt, limit, offset, oldest_first, include_stats });
     const notes = new Notes().add(resolvedNote(player, R)).add(O && opponent && resolvedNote(opponent, O)).walkovers(res.walkovers).seasons(res.matches);
     if (include_stats) notes.stats({ matches: res.total - res.walkovers, withStats: res.with_stats, tour: p.tour, firstYear: yearOf(res.first_date) });
-    if (!flt.until && !flt.year) notes.dataEnd(await datasetMeta(db), p.tour);
+    const meta = await datasetMeta(db);
+    if (!flt.until && !flt.year) notes.dataEnd(meta, p.tour);
+    notes.noRanks(meta, p.tour, flt);
     const head = `${p.name} [${p.player_id}]${opp ? ` vs ${opp.name}` : ''}${describeFilters(flt)}: ${res.total} matches, ${res.wins}–${res.losses}${res.walkovers ? ` (+${res.walkovers} walkover${res.walkovers === 1 ? '' : 's'})` : ''}${
       res.total ? `; deciding sets ${res.deciding_sets.won}–${res.deciding_sets.lost}` : ''}`;
     const text = res.total
@@ -627,6 +632,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     const windowed = !!(flt.year || flt.since);
     const early = !flt.year && (!flt.since || flt.since < '1990');
     if (!flt.until && !flt.year) notes.dataEnd(meta, tour);
+    notes.noRanks(meta, tour, flt);
     if (share && share.matches) {
       notes.add(share.with_stats === 0
         ? `None of the ${share.matches} matches in this selection has these statistics (${tour === 'atp' ? 'ATP statistics start in 1991' : 'WTA statistics start in 2003 and are partial until 2016'}): the list is empty for that reason, not because the numbers are zero.`
@@ -705,6 +711,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       const [meta, res] = await Promise.all([datasetMeta(db), pressureLeaders(db, tour, { situation, filters: flt, min_sample, active_only, lowest_first, limit })]);
       const notes = new Notes();
       if (!flt.until && !flt.year) notes.dataEnd(meta, tour);
+      notes.noRanks(meta, tour, flt);
       notes.add(yardstick)
         .add('Luck margin: 95 in 100 players of exactly the expected strength would land within it. The order is by how far each is beyond that margin\'s reach (the gap set against luck), so a small gap over many results can rank above a large one over few.')
         .add(res.qualified > 0 && `Whoever tops a list of ${res.qualified} is there partly by luck. Name a player as an exception only when the gap is well past the margin.`);
@@ -728,6 +735,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     const shown = res.situations.filter(x => (!situation || x.situation === situation) && (x.total > 0 || situation));
     const end = meta[`${p.tour}_last_match`];
     if (!flt.until && !flt.year && p.last_match && end && Date.parse(end) - Date.parse(p.last_match) < 366 * 864e5) notes.dataEnd(meta, p.tour);
+    notes.noRanks(meta, p.tour, flt);
     notes.add(yardstick)
       .add(`Luck margin: 95 in 100 players of exactly the expected strength would land within it.${shown.length > 4 ? ' With this many situations checked, about one player in three has at least one outside it by chance alone: a single one is a hint, not proof.' : ''}`)
       .add(!situation?.startsWith('break_points') && 'Deciding sets, first sets and comebacks count only matches played to the end; walkovers are left out everywhere.')
@@ -780,7 +788,9 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       row_counts: JSON.parse(meta['row_counts'] ?? '{}') as Record<string, number>,
       elo: JSON.parse(meta['elo'] ?? '{}') as Row,
       warnings: JSON.parse(meta['warnings'] ?? '[]') as string[],
+      tennismylife: meta['tennismylife'] ? JSON.parse(meta['tennismylife']) as Row : null,
     };
+    const tml = dataset.tennismylife;
     const byCol = new Map<string, Row[]>();
     for (const r of cov) {
       const k = `${r['tour']} ${r['column_name']}`;
@@ -789,6 +799,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     const lines = [
       `Open Tennis Data ${dataset.version} (built ${dataset.built_at}; schema ${dataset.schema_version}); ${dataset.scope}.`,
       `Source: ${dataset.source}.`,
+      ...(tml ? [`Later matches from TennisMyLife (${tml['url']}): ${Object.entries(tml['matches'] as Row).map(([t, k]) => `${k} ${t.toUpperCase()} from ${(tml['first'] as Row)[t]}`).join(', ')}; and serve statistics for ${n(tml['stats_filled'])} earlier matches.`] : []),
       ...TOURS.map(t => {
         const d = dataset.data_through[t]!;
         return `${t.toUpperCase()}: ${n(d.matches)} matches, ${n(d.first_match)} to ${n(d.last_match)}; rankings to ${n(d.last_ranking)}.`;

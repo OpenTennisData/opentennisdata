@@ -25,7 +25,8 @@
 //   --out <dir>                 where results go (default eval/results/<timestamp>)
 //
 // Credentials: the SDK's usual chain (ANTHROPIC_API_KEY, or `ant auth login`).
-// Data: the local database (opentennisdata sync, or OPENTENNISDATA_HOME).
+// Data: the local database (OPENTENNISDATA_HOME), built with
+// `opentennisdata sync --no-tennismylife`: the answers stop where that data does.
 
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -352,6 +353,11 @@ async function main() {
   await createServer().connect(a);
   const mcp = new Client({ name: 'opentennisdata-eval', version: '0' });
   await mcp.connect(b);
+  const about = await mcp.callTool({ name: 'data_coverage', arguments: {} });
+  if (about.isError) throw new Error(about.content[0].text);
+  if (about.structuredContent.dataset.tennismylife) {
+    throw new Error('This database holds matches after June 2026, and the answers stop before them. Point OPENTENNISDATA_HOME at one built with: opentennisdata sync --no-tennismylife');
+  }
   const { tools } = await mcp.listTools();
   const mcpTools = tools.map(t => {
     const { $schema, ...schema } = t.inputSchema ?? { type: 'object', properties: {} };

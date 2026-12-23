@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { type BuildInfo, type Scope, build, isDataFile } from './build.js';
 import { csvDir, dataHome, dbPath } from './paths.js';
+import { addTennisMyLife, tennisMyLifeFiles } from './tennismylife.js';
 
 /**
  * The default source: an archive mirror of Jeff Sackmann's tennis_atp and
@@ -14,10 +15,18 @@ import { csvDir, dataHome, dbPath } from './paths.js';
  */
 export const DEFAULT_SOURCE = 'https://github.com/Aneeshers/tennis-sackmann-archive';
 
+/** The README section on matches after the archive ends. */
+export const LATER_MATCHES = 'https://github.com/OpenTennisData/opentennisdata#later-matches';
+
 export interface SyncOptions {
   source?: string;
   home?: string;
   scope?: Scope;
+  /**
+   * A folder with season files the user downloaded from TennisMyLife. Not
+   * given: the ones added before are kept. False: none.
+   */
+  tennismylife?: string | false;
   log?: (line: string) => void;
 }
 
@@ -136,10 +145,23 @@ export async function sync(opts: SyncOptions = {}) {
   const incoming = join(home, 'csv.incoming');
   rmSync(incoming, { recursive: true, force: true });
   mkdirSync(incoming, { recursive: true });
+  const before = priorInfo(home);
 
   let count: number;
   let kind: 'archive' | 'directory';
+  let tmlAddedAt: string | undefined;
   try {
+    // First, so that a wrong folder is known before the long download.
+    const kept = join(csvDir(home), 'tml');
+    if (opts.tennismylife) {
+      const names = addTennisMyLife(resolve(opts.tennismylife), join(incoming, 'tml'));
+      tmlAddedAt = new Date().toISOString();
+      log(`Adding TennisMyLife files: ${names.join(', ')}`);
+    } else if (opts.tennismylife === undefined && tennisMyLifeFiles(kept).length) {
+      const names = addTennisMyLife(kept, join(incoming, 'tml'));
+      tmlAddedAt = before.tennismylife_added_at;
+      log(`Keeping the TennisMyLife files added before (--no-tennismylife leaves them out): ${names.join(', ')}`);
+    }
     if (isUrl(source)) {
       kind = 'archive';
       const url = archiveUrl(source);
@@ -165,7 +187,8 @@ export async function sync(opts: SyncOptions = {}) {
         'atp_players.csv, wta_rankings_current.csv (Jeff Sackmann\'s tennis_atp / tennis_wta layout).',
       );
     }
-    log(`Found ${count} data files. Building the database…`);
+    log(`Found ${count} data files.`);
+    log('Building the database…');
     // Swap the new CSVs in only once they are all there.
     rmSync(csvDir(home), { recursive: true, force: true });
     mkdirSync(home, { recursive: true });
@@ -174,11 +197,13 @@ export async function sync(opts: SyncOptions = {}) {
     rmSync(incoming, { recursive: true, force: true });
   }
 
-  writeFileSync(join(home, 'source.json'), JSON.stringify({ source, source_kind: kind, synced_at: new Date().toISOString() }, null, 2));
-  const meta = await build(csvDir(home), dbPath(home), {
-    source, source_kind: kind, synced_at: new Date().toISOString(), scope: opts.scope,
-  }, log);
+  const info: BuildInfo = { source, source_kind: kind, synced_at: new Date().toISOString(), tennismylife_added_at: tmlAddedAt };
+  writeFileSync(join(home, 'source.json'), JSON.stringify(info, null, 2));
+  const meta = await build(csvDir(home), dbPath(home), { ...info, scope: opts.scope }, log);
   log(`Database ready: ${dbPath(home)}`);
+  if (source === DEFAULT_SOURCE && !tennisMyLifeFiles(join(csvDir(home), 'tml')).length) {
+    log(`Its matches end with the 2026 French Open. To add later ones: ${LATER_MATCHES}`);
+  }
   return meta;
 }
 
@@ -186,15 +211,19 @@ export async function sync(opts: SyncOptions = {}) {
 export async function rebuild(opts: { home?: string; scope?: Scope; log?: (line: string) => void } = {}) {
   const log = opts.log ?? (line => process.stderr.write(line + '\n'));
   const home = opts.home ?? dataHome();
-  // Keep the record of where the CSVs came from (written by sync).
-  let prior: Partial<BuildInfo> = {};
-  try { prior = JSON.parse(readFileSync(join(home, 'source.json'), 'utf8')); } catch { /* none */ }
+  const prior = priorInfo(home);
   return build(csvDir(home), dbPath(home), {
     source: prior.source ?? csvDir(home),
     source_kind: prior.source_kind ?? 'directory',
     synced_at: prior.synced_at ?? new Date().toISOString(),
+    tennismylife_added_at: prior.tennismylife_added_at,
     scope: opts.scope,
   }, log);
+}
+
+// The record of where the synced CSVs came from (written by sync).
+function priorInfo(home: string): Partial<BuildInfo> {
+  try { return JSON.parse(readFileSync(join(home, 'source.json'), 'utf8')) as Partial<BuildInfo>; } catch { return {}; }
 }
 
 function copyTree(from: string, to: string) {

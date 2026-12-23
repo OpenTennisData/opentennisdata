@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { DuckDBConnection, DuckDBInstance } from '@duckdb/node-api';
 import { ELO_PARAMS, buildElo, calibrateElo } from './elo.js';
 import { type Edition, linkEvents } from './events.js';
+import { type Imported, TENNISMYLIFE, TENNISMYLIFE_PAGE, importTennisMyLife, ranksFromLists, tennisMyLifeFiles } from './tennismylife.js';
 
 // The pipeline: source CSVs -> one DuckDB file (and, with `exportRelease`,
 // one Parquet file per table plus a manifest).
@@ -16,6 +17,9 @@ import { type Edition, linkEvents } from './events.js';
 //   atp_matches_futures_{YYYY}.csv            Futures / ITF M15–M25
 //   wta_matches_qual_itf_{YYYY}.csv           tour-level qualifying + WTA 125 + ITF
 //   atp_matches_amateur.csv                   pre-Open-era Slams and Davis Cup (1877–1967)
+// Beside them, csv/tml/ may hold season files the user downloaded from
+// TennisMyLife (`sync --tennismylife <folder>`), which add what came after the
+// archive was taken (see tennismylife.ts).
 // Doubles files are left out (different columns; ATP 2000–2020 only, and
 // updates stopped in late 2020).
 //
@@ -60,6 +64,10 @@ const sqlList = (files: string[]) => `[${files.map(sqlStr).join(', ')}]`;
 
 const filesOf = (dir: string, test: (name: string) => boolean) =>
   existsSync(dir) ? readdirSync(dir).filter(test).sort().map(f => join(dir, f)) : [];
+
+// The id within its tour: the source's number, or 'tml-…' for a player only
+// TennisMyLife has.
+const ID = (x: string) => `coalesce(TRY_CAST(${x} AS INT)::VARCHAR, nullif(regexp_extract(${x}, '^tml-[a-z0-9]+$'), ''))`;
 
 // ── Codes ───────────────────────────────────────────────────────────────────
 
@@ -153,6 +161,8 @@ export interface BuildInfo {
   source_kind: 'archive' | 'directory';
   synced_at: string;
   scope?: Scope;
+  /** When the user added TennisMyLife's files, if they did. */
+  tennismylife_added_at?: string;
 }
 
 export async function build(csvRoot: string, outPath: string, info: BuildInfo, log = (_: string) => {}) {
@@ -172,7 +182,8 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
   // Fingerprint of every input file (name and bytes): the weekly refresh
   // publishes a release only when this changes.
   const hash = createHash('sha256');
-  for (const f of TOURS.flatMap(t => [...files[t].matches, ...files[t].rankings, ...files[t].players]).sort()) {
+  const tml = tennisMyLifeFiles(join(csvRoot, 'tml')).filter(f => have.includes(f.tour as Tour));
+  for (const f of [...TOURS.flatMap(t => [...files[t].matches, ...files[t].rankings, ...files[t].players]), ...tml.map(f => f.path)].sort()) {
     hash.update(relative(csvRoot, f)).update('\0').update(readFileSync(f)).update('\0');
   }
   const inputsSha256 = hash.digest('hex');
@@ -196,7 +207,13 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
       SELECT '${tour}' AS tour, regexp_extract(filename, '${tour}_matches_([a-z_]*?)_?[0-9]*\\.csv$', 1) AS file_kind,
              TRY_CAST(nullif(regexp_extract(filename, '_([0-9]{4})\\.csv$', 1), '') AS INT) AS file_year, *
       FROM read_csv(${sqlList(files[tour].matches)}, ${CSV_OPTS})`);
-    await run('read match files', `CREATE TEMP TABLE raw_matches AS ${rawSelects.join(' UNION ALL BY NAME ')}`);
+    await run('read match files', `CREATE TEMP TABLE raw_matches AS
+      SELECT *, 'tennis_abstract' AS source, CASE WHEN TRY_CAST(w_svpt AS INT) > 0 THEN 'tennis_abstract' END AS stats_source
+      FROM (${rawSelects.join(' UNION ALL BY NAME ')})`);
+    const playerSelects = have.map(tour => `
+      SELECT '${tour}' AS tour, * FROM read_csv(${sqlList(files[tour].players)}, ${CSV_OPTS})`);
+    await run('read player files', `CREATE TEMP TABLE raw_players AS ${playerSelects.join(' UNION ALL BY NAME ')}`);
+    const imported = tml.length ? await importTennisMyLife(c, tml, log) : null;
 
     await run('matches', `
       CREATE TABLE matches AS
@@ -204,6 +221,7 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
         SELECT
           tour,
           CASE file_kind WHEN '' THEN 'tour_level' ELSE file_kind END AS source_file,
+          source, stats_source,
           -- The season: the year of the source file, so an event starting in
           -- late December counts in the season it opens (United Cup 2025
           -- starts 2024-12-27). The amateur file has no year: the date's.
@@ -219,7 +237,7 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
           TRY_CAST(best_of AS INT) AS best_of,
           nullif(trim(score), '') AS score,
           TRY_CAST(minutes AS INT) AS minutes,
-          tour || ':' || TRY_CAST(winner_id AS INT) AS winner_id,
+          tour || ':' || ${ID('winner_id')} AS winner_id,
           trim(winner_name) AS winner_name,
           nullif(trim(winner_seed), '') AS winner_seed,
           nullif(upper(trim(winner_entry)), '') AS winner_entry,
@@ -229,7 +247,7 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
           round(TRY_CAST(winner_age AS DOUBLE), 1) AS winner_age,
           TRY_CAST(winner_rank AS INT) AS winner_rank,
           TRY_CAST(winner_rank_points AS INT) AS winner_rank_points,
-          tour || ':' || TRY_CAST(loser_id AS INT) AS loser_id,
+          tour || ':' || ${ID('loser_id')} AS loser_id,
           trim(loser_name) AS loser_name,
           nullif(trim(loser_seed), '') AS loser_seed,
           nullif(upper(trim(loser_entry)), '') AS loser_entry,
@@ -246,10 +264,10 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
           TRY_CAST(l_1stIn AS INT) AS l_1stIn, TRY_CAST(l_1stWon AS INT) AS l_1stWon, TRY_CAST(l_2ndWon AS INT) AS l_2ndWon,
           TRY_CAST(l_SvGms AS INT) AS l_SvGms, TRY_CAST(l_bpSaved AS INT) AS l_bpSaved, TRY_CAST(l_bpFaced AS INT) AS l_bpFaced
         FROM raw_matches
-        WHERE TRY_CAST(winner_id AS INT) IS NOT NULL AND TRY_CAST(loser_id AS INT) IS NOT NULL
+        WHERE ${ID('winner_id')} IS NOT NULL AND ${ID('loser_id')} IS NOT NULL
           -- A handful of source rows have the same player on both sides
           -- (unknown players, typos): not a match anyone can use.
-          AND TRY_CAST(winner_id AS INT) <> TRY_CAST(loser_id AS INT)
+          AND ${ID('winner_id')} <> ${ID('loser_id')}
       ),
       -- Some rows appear twice, byte for byte (WTA qualifying 1979, …).
       deduped AS (
@@ -336,6 +354,8 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
       await run('rankings (none found)', `CREATE TABLE rankings (tour VARCHAR, ranking_date DATE, "rank" INT, player_id VARCHAR, points INT)`);
     }
 
+    if (imported) await ranksFromLists(c);
+
     // One row per tournament edition; event_id / event_name tie the editions
     // of one event together across years (see events.ts).
     await run('tournaments', `
@@ -366,13 +386,11 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
     log('  events linked across years');
 
     // Players, with what search needs to put the right "Nadal" first.
-    const playerSelects = have.map(tour => `
-      SELECT '${tour}' AS tour, * FROM read_csv(${sqlList(files[tour].players)}, ${CSV_OPTS})`);
     await run('players', `
       CREATE TABLE players AS
       WITH p AS (
         SELECT
-          tour || ':' || TRY_CAST(player_id AS INT) AS player_id, tour,
+          tour || ':' || ${ID('player_id')} AS player_id, tour,
           TRY_CAST(player_id AS INT) AS source_id,
           nullif(trim(name_first), '') AS first_name, nullif(trim(name_last), '') AS last_name,
           nullif(trim(hand), 'U') AS hand,
@@ -380,9 +398,9 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
           nullif(trim(ioc), '') AS country,
           TRY_CAST(height AS INT) AS height_cm,
           nullif(trim(wikidata_id), '') AS wikidata_id
-        FROM (${playerSelects.join(' UNION ALL BY NAME ')})
-        WHERE TRY_CAST(player_id AS INT) IS NOT NULL
-        QUALIFY row_number() OVER (PARTITION BY tour, TRY_CAST(player_id AS INT)) = 1
+        FROM raw_players
+        WHERE ${ID('player_id')} IS NOT NULL
+        QUALIFY row_number() OVER (PARTITION BY tour, ${ID('player_id')}) = 1
       ),
       -- Walkovers are not matches played, but a final won by walkover is
       -- still a title.
@@ -416,7 +434,7 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
              m.first_match, m.last_match, r.best_rank, r.best_rank_date,
              lower(strip_accents(trim(concat_ws(' ', p.first_name, p.last_name)))) AS search_name
       FROM p LEFT JOIN m USING (player_id) LEFT JOIN r USING (player_id)
-      ORDER BY p.tour, p.source_id`);
+      ORDER BY p.tour, p.source_id, p.player_id`);
 
     const t0 = Date.now();
     const eloRows = await buildElo(c, `${tmp}.elo.csv`);
@@ -431,7 +449,7 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
     if (failures.length) throw new Error(`Integrity checks failed:\n  ${failures.join('\n  ')}`);
     log('  integrity checks passed');
 
-    const meta = await manifestOf(c, info, scope);
+    const meta = await manifestOf(c, info, scope, imported);
     meta['inputs_sha256'] = inputsSha256;
     if (warnings.length) meta['warnings'] = JSON.stringify(warnings);
     await c.run(`CREATE TABLE dataset_info (key VARCHAR PRIMARY KEY, value VARCHAR)`);
@@ -593,7 +611,7 @@ const COVERAGE_SQL = `
 
 // ── Manifest and release ────────────────────────────────────────────────────
 
-async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope): Promise<Record<string, string>> {
+async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope, tml: Imported | null): Promise<Record<string, string>> {
   const q = async (sql: string) => (await c.runAndReadAll(sql)).getRowObjectsJson();
   const span = await q(`
     SELECT tour, count(*) AS matches, min(tourney_date)::VARCHAR AS first, max(tourney_date)::VARCHAR AS last
@@ -621,6 +639,13 @@ async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope): P
     meta[`${t}_last_match`] = String(r['last']);
   }
   for (const r of lastRanking) meta[`${r['tour']}_last_ranking`] = String(r['d']);
+  if (tml) {
+    // Whoever reads this database must learn from the database itself which
+    // rows are TennisMyLife's and that they may not be passed on.
+    meta['tennismylife'] = JSON.stringify({ url: TENNISMYLIFE, added_at: info.tennismylife_added_at ?? null, ...tml });
+    meta['license'] = `Rows from Tennis Abstract: ${meta['license']}. Rows from TennisMyLife (source or stats_source = 'tennismylife'): personal, educational and non-commercial research use only, not to be passed on (terms: ${TENNISMYLIFE_PAGE}).`;
+    meta['attribution'] = `${meta['attribution']!.replace(/ The derived tables.*$/, '')} Later matches, and serve statistics it lacks, by TennisMyLife (${TENNISMYLIFE}).`;
+  }
   return meta;
 }
 
@@ -636,6 +661,13 @@ export async function exportRelease(dbFile: string, outDir: string,
   const db = await DuckDBInstance.create(dbFile, { access_mode: 'READ_ONLY' });
   const c = await db.connect();
   try {
+    // A release is made to be shared, and TennisMyLife's terms do not allow
+    // passing its data on. There is no flag to get round this.
+    const theirs = await c.runAndReadAll(`SELECT 1 FROM dataset_info WHERE key = 'tennismylife'`);
+    if (theirs.currentRowCount) {
+      throw new Error('This database holds TennisMyLife data, which may not be redistributed. '
+        + 'Build one without it first: opentennisdata sync --no-tennismylife');
+    }
     if (opts.previousManifest) {
       const before = JSON.parse(readFileSync(opts.previousManifest, 'utf8')) as { row_counts?: Record<string, number>; version?: string };
       const now = JSON.parse(String((await c.runAndReadAll(`SELECT value FROM dataset_info WHERE key = 'row_counts'`)).getRows()[0]?.[0] ?? '{}')) as Record<string, number>;

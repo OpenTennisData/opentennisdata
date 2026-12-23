@@ -1,9 +1,9 @@
 # Coverage, measured
 
-Generated from the coverage table of Open Tennis Data 2026.12.20 (built 2026-12-20T16:06:08.800Z).
-Source: https://github.com/Aneeshers/tennis-sackmann-archive (archive.tar.gz downloaded 2026-12-20). Data by Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta), CC BY-NC-SA 4.0. The derived tables (elo_ratings, coverage) carry the same license.
+Generated from the coverage table of Open Tennis Data 2026.12.23 (built 2026-12-23T15:26:14.522Z).
+Source: https://github.com/Aneeshers/tennis-sackmann-archive. Data by Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta), CC BY-NC-SA 4.0. Later matches, and serve statistics it lacks, by TennisMyLife (https://stats.tennismylife.org).
 
-Data ends: ATP matches 2026-05-25 and rankings 2026-06-08; WTA matches 2026-05-25 and rankings 2026-06-08. Match dates are tournament start dates.
+Data ends: ATP matches 2026-11-29 and rankings 2026-06-08; WTA matches 2026-11-21 and rankings 2026-06-08. Match dates are tournament start dates. Another copy can end on other dates: `data_coverage` gives them.
 
 Shares are of tour-level main-draw matches (version 1 holds nothing else). `has_stats`: both players have serve-point counts. `has_game_stats`: service games too, which hold and break rates need.
 
@@ -11,21 +11,21 @@ Shares are of tour-level main-draw matches (version 1 holds nothing else). `has_
 
 | | 1960s | 1970s | 1980s | 1990s | 2000s | 2010s | 2020s |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| atp: has_stats | 0% | 0% | 0% | 80% | 88% | 93% | 94% |
-| atp: has_game_stats | 0% | 0% | 0% | 80% | 88% | 93% | 94% |
-| atp: minutes | 0% | 0% | 0% | 76% | 88% | 88% | 92% |
+| atp: has_stats | 0% | 0% | 0% | 80% | 88% | 93% | 95% |
+| atp: has_game_stats | 0% | 0% | 0% | 80% | 88% | 93% | 95% |
+| atp: minutes | 0% | 0% | 0% | 76% | 88% | 88% | 93% |
 | atp: winner_rank | 0% | 45% | 86% | 98% | 99% | 99% | 100% |
 | atp: winner_seed | 12% | 26% | 43% | 38% | 40% | 43% | 42% |
 | atp: winner_age | 93% | 98% | 100% | 100% | 100% | 100% | 100% |
 | atp: winner_ht | 60% | 75% | 96% | 98% | 97% | 99% | 99% |
-| atp: winner_hand | 92% | 99% | 99% | 99% | 100% | 100% | 99% |
-| wta: has_stats | 0% | 0% | 0% | 0% | 30% | 86% | 95% |
-| wta: has_game_stats | 0% | 0% | 0% | 0% | 0% | 44% | 95% |
+| atp: winner_hand | 92% | 99% | 99% | 99% | 100% | 100% | 100% |
+| wta: has_stats | 0% | 0% | 0% | 0% | 30% | 86% | 96% |
+| wta: has_game_stats | 0% | 0% | 0% | 0% | 0% | 44% | 96% |
 | wta: minutes | 0% | 0% | 0% | 0% | 0% | 40% | 93% |
-| wta: winner_rank | 0% | 0% | 46% | 96% | 96% | 98% | 100% |
+| wta: winner_rank | 0% | 0% | 46% | 96% | 96% | 98% | 99% |
 | wta: winner_seed | 25% | 29% | 38% | 43% | 43% | 41% | 41% |
 | wta: winner_age | 92% | 95% | 98% | 100% | 100% | 100% | 100% |
-| wta: winner_ht | 32% | 50% | 58% | 77% | 92% | 96% | 79% |
+| wta: winner_ht | 32% | 50% | 58% | 77% | 92% | 96% | 78% |
 | wta: winner_hand | 62% | 68% | 68% | 79% | 96% | 98% | 98% |
 
 ## Where statistics start

@@ -1,6 +1,10 @@
 # Data license
 
-The match, player and ranking data in Open Tennis Data come from the `tennis_atp` and
+Open Tennis Data has two sources, with different terms.
+
+## Tennis Abstract
+
+The match, player and ranking data up to June 2026 come from the `tennis_atp` and
 `tennis_wta` repositories of [Jeff Sackmann](https://github.com/JeffSackmann) /
 [Tennis Abstract](https://www.tennisabstract.com/). They are licensed under the
 [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/)
@@ -9,9 +13,28 @@ The match, player and ranking data in Open Tennis Data come from the `tennis_atp
 Open Tennis Data's data files carry the same license. That covers every table in
 `tennis.duckdb` and every Parquet file in a release, including the tables derived from
 the source: `elo_ratings`, `elo_calibration`, `coverage`, and the event links in
-`tournaments`.
+`tournaments`. The releases hold Tennis Abstract data only.
 
-## What that means for you
+## TennisMyLife
+
+The hosted server (mcp.opentennisdata.com) also has later matches, and serve statistics
+Tennis Abstract lacks for early 2026, from [TennisMyLife](https://stats.tennismylife.org).
+Its author allows this project to use them if TennisMyLife is credited and its CSV files
+are not redistributed. That is a permission for Open Tennis Data, not an open license, and
+it does not pass on to you:
+
+- This repository, its releases and the npm package do not hold the files, and nothing in
+  them downloads the files. `release` refuses a database built with them.
+- You can download the files yourself from
+  [TennisMyLife](https://stats.tennismylife.org/tennis-match-database) and add them to your
+  own copy with `opentennisdata sync --tennismylife <folder>`. Your use of them comes under
+  the terms on that page: personal, educational and non-commercial research use only, and
+  no redistribution of the files.
+- In a database built with them, `source` or `stats_source` says `tennismylife` on their
+  rows. Keep that database to yourself, credit TennisMyLife when you use it, and ask
+  TennisMyLife before any other use, commercial use above all.
+
+## What the Tennis Abstract license means for you
 
 - **Credit.** Anything that uses or shows the data must say where it came from, for
   example: *"Data: Jeff Sackmann / Tennis Abstract, CC BY-NC-SA 4.0, via Open Tennis
@@ -35,6 +58,8 @@ Data:
   Olympic events the ATP filed as tour events until 2021;
 - links tournament editions into events across years, code changes and renames;
 - drops a handful of rows with the same player on both sides;
+- adds TennisMyLife's matches and statistics, on the hosted server and where a user added
+  them, without changing a value Tennis Abstract has;
 - adds Elo ratings, calibrated forecasts and a coverage table, all computed from the
   source data.
 

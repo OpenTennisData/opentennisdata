@@ -86,9 +86,10 @@ differs from official records.
   before you build an argument on a statistic.
 - Elo comes from this project's own calculation (538-style, from these results). Call it
   "Elo" with the date, not "the" rating; win chances from it are estimates.
-- Credit the data in anything you publish, with the link:
-  Data from Tennis Abstract. Credit and license: https://opentennisdata.com/#license
-  The data is for non-commercial use: say so if the user plans a commercial use.
+- Credit the data in anything you publish, with the line the tool results end with:
+  Data from Tennis Abstract and TennisMyLife. Credit and license: https://opentennisdata.com/#license
+  (without TennisMyLife when the results name only Tennis Abstract). The data is for
+  non-commercial use: say so if the user plans a commercial use.
 
 ## Writing SQL with run_sql
 

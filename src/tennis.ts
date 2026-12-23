@@ -32,7 +32,8 @@ export interface PlayerSummary extends Row {
   first_match: string | null; last_match: string | null;
 }
 
-const ID_RE = /^(atp|wta):(\d+)$/i;
+// 'atp:104925', or 'atp:tml-m0x5' for a player only TennisMyLife has.
+const ID_RE = /^(atp|wta):(\d+|tml-[a-z0-9]+)$/i;
 
 // Search terms: lowercase words, LIKE wildcards removed. Accents are stripped
 // in SQL (strip_accents) so 'Swiatek' finds 'Świątek' and the reverse.
@@ -89,7 +90,7 @@ export async function resolvePlayer(db: TennisDb, input: string, tour?: Tour) {
   const raw = input.trim();
   const id = raw.match(ID_RE);
   if (id || (/^\d+$/.test(raw) && tour)) {
-    const pid = id ? `${id[1]!.toLowerCase()}:${id[2]}` : `${tour}:${raw}`;
+    const pid = id ? `${id[1]!.toLowerCase()}:${id[2]!.toLowerCase()}` : `${tour}:${raw}`;
     const p = await getPlayer(db, pid);
     if (!p) throw new UserError(`No player with id ${pid}.`);
     return { player: p, alternatives: [] as PlayerSummary[], guessed: false };

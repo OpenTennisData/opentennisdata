@@ -251,17 +251,17 @@ footer a{color:var(--fg2)}
           <span>deciding sets</span><span>5–2</span>
           <span>retirements</span><span>1, counted as a win, as the tours count it</span>
         </div>
-        <div><p class="src">Real tool output, shortened: the full result lists all 17 meetings with scores and the Elo forecast before each. Data runs to the 2026 French Open.</p></div>
+        <div><p class="src">Real tool output, shortened: the full result lists all 17 meetings with scores and the Elo forecast before each. As of the 2026 French Open.</p></div>
       </figure>
     </div>
   </div>
 
   <div class="wrap">
     <div class="stats" aria-label="Dataset size">
-      <div><span class="lbl">matches</span><b>361,567</b><small>Tour-level singles main draws, 1968 to 2026</small></div>
-      <div><span class="lbl">players</span><b>137,483</b><small>Name, country, birth date, hand, height</small></div>
+      <div><span class="lbl">matches</span><b>364,315</b><small>Tour-level singles main draws, 1968 to 2026</small></div>
+      <div><span class="lbl">players</span><b>137,502</b><small>Name, country, birth date, hand, height</small></div>
       <div><span class="lbl">ranking rows</span><b>5.57M</b><small>Weekly lists, ATP from 1973, WTA from 1984</small></div>
-      <div><span class="lbl">elo ratings</span><b>713,364</b><small>Overall and surface Elo before every match</small></div>
+      <div><span class="lbl">elo ratings</span><b>718,816</b><small>Overall and surface Elo before every match</small></div>
     </div>
   </div>
 
@@ -271,7 +271,7 @@ footer a{color:var(--fg2)}
         <span class="lbl">// connect</span>
         <div class="intro">
           <h2 id="connect-h">Connect your client</h2>
-          <p class="muted">Use the hosted server, with nothing to install, or run it on your own machine, with more room for your own queries. Running locally downloads the data once: about 470 MB, unpacked into a 120 MB DuckDB database.</p>
+          <p class="muted">Use the hosted server, with nothing to install, or run it on your own machine, with more room for your own queries. Running locally downloads the data once: about 470 MB, unpacked into a 120 MB DuckDB database. A local copy ends with the 2026 French Open; the <a href="https://github.com/OpenTennisData/opentennisdata#later-matches">README</a> says how to add later matches yourself.</p>
         </div>
       </div>
       <div class="body">
@@ -305,7 +305,7 @@ footer a{color:var(--fg2)}
         <span class="lbl">// data</span>
         <div class="intro">
           <h2 id="data-h">One database for both tours</h2>
-          <p class="muted">Tour-level singles main draws from the start of the Open era. Download Parquet files or a single DuckDB database from the <a href="https://github.com/OpenTennisData/opentennisdata/releases">dated releases</a>, or query it through the tools.</p>
+          <p class="muted">Tour-level singles main draws from the start of the Open era. Query it through the tools, or build your own copy with one command. The <a href="https://github.com/OpenTennisData/opentennisdata/releases">dated releases</a> have Parquet files and a DuckDB database with the matches up to the 2026 French Open. The counts here are the hosted server’s, with the later matches.</p>
         </div>
       </div>
       <div class="body">
@@ -315,7 +315,7 @@ footer a{color:var(--fg2)}
             <tbody id="tables"></tbody>
           </table>
         </div>
-        <p class="note">The data runs to the 2026 French Open. Its source, Jeff Sackmann's <code>tennis_atp</code> and <code>tennis_wta</code> repositories, has been offline since September 2026, so this build uses an archive of them from June 2026.</p>
+        <p class="note">Matches up to the 2026 French Open come from Jeff Sackmann's <code>tennis_atp</code> and <code>tennis_wta</code> repositories. They have been offline since September 2026, so we use an archive from June 2026. Later matches, to November 2026, come from <a href="https://stats.tennismylife.org">TennisMyLife</a>, with permission. Weekly rankings end on 8 June 2026.</p>
       </div>
     </div>
   </section>
@@ -351,8 +351,9 @@ footer a{color:var(--fg2)}
       </div>
       <div class="body license">
         <div class="box">
-          <span class="lbl">data · CC BY-NC-SA 4.0</span>
+          <span class="lbl">data · two sources</span>
           <p class="muted" style="font-size:15px">Match, player and ranking data by Jeff Sackmann / <a href="https://www.tennisabstract.com/">Tennis Abstract</a>, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. The tables built from it, Elo and coverage included, carry the same license: share with credit, not commercially, under the same terms.</p>
+          <p class="muted" style="font-size:15px">Matches after June 2026, and some serve statistics from early 2026, by <a href="https://stats.tennismylife.org">TennisMyLife</a>, used with permission given to this project. That permission does not pass on: ask TennisMyLife before you reuse them.</p>
         </div>
         <div class="box">
           <span class="lbl">code · Apache 2.0</span>
@@ -419,12 +420,12 @@ document.getElementById('tool-list').innerHTML = dl(tools);
 document.getElementById('skill-list').innerHTML = dl(skills);
 
 const tables = [
-  ['matches','361,567','Every match since 1968: score, sets, best-of, how it ended, and serve and return counts where the tours recorded them'],
-  ['players','137,483','Name, country, birth date, hand and height'],
-  ['tournaments','19,039','Each edition\'s level, surface and draw size, linked across years and renames'],
+  ['matches','364,315','Every match since 1968: score, sets, best-of, how it ended, and serve and return counts where the tours recorded them'],
+  ['players','137,502','Name, country, birth date, hand and height'],
+  ['tournaments','19,148','Each edition\'s level, surface and draw size, linked across years and renames'],
   ['rankings','5,573,852','Weekly lists, ATP from 1973 and WTA from 1984'],
-  ['elo_ratings','713,364','Overall and surface Elo before every match, with a calibrated forecast'],
-  ['coverage','27,331','How complete each column is, by tour, year and level'],
+  ['elo_ratings','718,816','Overall and surface Elo before every match, with a calibrated forecast'],
+  ['coverage','27,413','How complete each column is, by tour, year and level'],
 ];
 document.getElementById('tables').innerHTML = tables.map(([t,n,d]) => `<tr><td><code>${t}</code></td><td class="num">${n}</td><td>${esc(d)}</td></tr>`).join('');
 

@@ -31,7 +31,7 @@ export async function coverageReport(db: TennisDb): Promise<string> {
     `Generated from the coverage table of Open Tennis Data ${meta['version'] ?? ''} (built ${meta['built_at'] ?? ''}).`,
     `Source: ${meta['source'] ?? ''}. ${meta['attribution'] ?? ''}`,
     '',
-    `Data ends: ATP matches ${meta['atp_last_match'] ?? '–'} and rankings ${meta['atp_last_ranking'] ?? '–'}; WTA matches ${meta['wta_last_match'] ?? '–'} and rankings ${meta['wta_last_ranking'] ?? '–'}. Match dates are tournament start dates.`,
+    `Data ends: ATP matches ${meta['atp_last_match'] ?? '–'} and rankings ${meta['atp_last_ranking'] ?? '–'}; WTA matches ${meta['wta_last_match'] ?? '–'} and rankings ${meta['wta_last_ranking'] ?? '–'}. Match dates are tournament start dates. Another copy can end on other dates: \`data_coverage\` gives them.`,
     '',
     'Shares are of tour-level main-draw matches (version 1 holds nothing else). `has_stats`: both players have serve-point counts. `has_game_stats`: service games too, which hold and break rates need.',
     '',

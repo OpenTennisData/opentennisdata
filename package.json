@@ -1,6 +1,6 @@
 {
   "name": "opentennisdata",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server and agent skills for professional tennis data: ATP and WTA matches, players, rankings and head-to-heads, queried locally with DuckDB.",
   "homepage": "https://opentennisdata.com",
   "repository": {

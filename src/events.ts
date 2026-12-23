@@ -72,6 +72,10 @@ const RULES: Rule[] = [
   { tours: ['wta'], slug: 'miami', name: 'Miami', names: /^(miami|key biscayne)$/, from: 1987 },
   { tours: ['wta'], slug: 'miami', name: 'Miami', names: /^delray beach$/, from: 1985, to: 1985, categories: ['masters'] },
   { tours: ['wta'], slug: 'canadian-open', name: 'Canadian Open', names: /^(montreal|toronto|montreal toronto|canadian open)$/, from: 1979, months: [7, 8] },
+  // Lyon took over Marseille's code in 2026 (October, not February), and is not
+  // the clay event of 2017-24 either.
+  { tours: ['atp'], slug: 'marseille', name: 'Marseille', names: /^marseille$/ },
+  { tours: ['atp'], slug: 'lyon', name: 'Lyon', names: /^lyon$/, from: 2017, to: 2024 },
   // Olympic singles, a medal event since 1988 (1968 and 1984 were demonstrations).
   { tours: BOTH, slug: 'olympics', name: 'Olympics', names: /.*/, from: 1988, categories: ['olympics'] },
   // The year-end finals under all their names and cities.

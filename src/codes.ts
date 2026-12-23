@@ -37,7 +37,7 @@ export const CODES: Record<string, Record<string, string>> = {
 };
 
 export const COLUMN_NOTES: Record<string, string> = {
-  ids: "Player ids are tour + source id: 'atp:104925'. ATP and WTA ids overlap, so never join on the number alone. tournament_id is 'atp:2019-540'; match_id adds round and match number.",
+  ids: "Player ids are tour + source id: 'atp:104925'. ATP and WTA ids overlap, so never join on the number alone. A player only TennisMyLife has gets its id there: 'atp:tml-m0x5'. tournament_id is 'atp:2019-540'; match_id adds round and match number.",
   year: 'The season: the source file\'s year. An event starting in late December counts in the season it opens.',
   tourney_date: 'The tournament start date (usually a Monday), not the day the match was played. Order matches inside an event by round_order.',
   event_id: "One event across years ('atp:indian-wells-masters'), linked by tournament code and name. event_name is the latest edition's name.",
@@ -45,6 +45,7 @@ export const COLUMN_NOTES: Record<string, string> = {
   score: "The winner's side first. player_matches.player_score is turned around for the player. 7-6(5): tiebreak, 5 = the set loser's points. [10-8]: match tiebreak.",
   sets: 'Parsed score: list of {winner_games, loser_games, tiebreak_points, match_tiebreak, tiebreak, finished}. w_sets / l_sets count finished sets only.',
   stats: 'w_* / l_* are the winner\'s / loser\'s serve numbers as integer totals (Sackmann\'s names): ace, df, svpt (serve points), 1stIn, 1stWon, 2ndWon, SvGms (service games), bpSaved, bpFaced. Return numbers are the opponent\'s serve numbers turned around.',
+  source: "Where the match comes from: 'tennis_abstract', or 'tennismylife' for events after the Tennis Abstract archive ends (June 2026). stats_source is the same for its serve numbers (empty when it has none); a few team ties of early 2026 also have their minutes from TennisMyLife. The dataset_info table's tennismylife entry counts what was added. WTA ranks at TennisMyLife events can be from a week or two before or after the start; where they are known to be wrong they are left empty.",
   has_stats: 'Both sides have serve-point numbers (aces, 1st/2nd serve points, break points). ATP tour-level from 1991; WTA from 2003, partial until 2015.',
   has_game_stats: 'has_stats and service games too: needed for hold and break rates. WTA matches before 2015 mostly lack service games.',
   ranks: 'winner_rank / loser_rank and points are as of the tournament start. Rankings: ATP from August 1973 (2-10 lists a year until 1976, 32-45 a year until 1985), WTA from 1984. Modern years have about 45 lists a year, and none while rankings were frozen in 2020. Counting lists undercounts official weeks (at No. 1, in the top 10). Gaps are left as gaps.',
