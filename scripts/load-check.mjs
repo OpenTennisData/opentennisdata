@@ -34,7 +34,14 @@ async function callTool(name, args) {
   return { ms, error: !!body.result?.isError, text: (body.result?.content ?? []).map(c => c.text).join('\n') };
 }
 
-const h2h = () => callTool('head_to_head', { player_a: 'Alcaraz', player_b: 'Sinner' });
+// A new pair each time: the server gives recent results from memory, which would hide the load.
+const PLAYERS = ['Novak Djokovic', 'Rafael Nadal', 'Roger Federer', 'Andy Murray', 'Pete Sampras', 'Andre Agassi', 'Boris Becker', 'Stefan Edberg'];
+const pairs = PLAYERS.flatMap((a, i) => PLAYERS.slice(i + 1).map(b => [a, b])).sort(() => Math.random() - 0.5);
+let next = 0;
+const h2h = () => {
+  const [player_a, player_b] = pairs[next++ % pairs.length];
+  return callTool('head_to_head', { player_a, player_b });
+};
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 const first = await h2h();
