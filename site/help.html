@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help | OpenTennisData</title>
+<meta name="description" content="How to connect an AI app to Open Tennis Data, what to ask, the tools, the limits of the data and how to fix common problems.">
+<link rel="canonical" href="https://opentennisdata.com/help">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23FFC000'/%3E%3Cpath d='M7 6.5c4.5 4 4.5 15 0 19M25 6.5c-4.5 4-4.5 15 0 19' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E">
+<script>try{const t=localStorage.getItem('otd-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="OpenTennisData home">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#FFC000" stroke="var(--bg)" stroke-width="2"/><path d="M7 6.5c4.5 4 4.5 15 0 19M25 6.5c-4.5 4-4.5 15 0 19" fill="none" stroke="var(--bg)" stroke-width="2"/></svg>
+      OpenTennisData
+    </a>
+    <nav class="nav" aria-label="Site">
+      <a href="help" aria-current="page">Help</a>
+      <a class="wide" href="https://github.com/OpenTennisData/opentennisdata">GitHub ↗</a>
+      <button class="icon" id="theme" type="button" aria-label="Switch theme">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap page">
+<nav class="toc" aria-label="On this page">
+<ul>
+<li><a href="#what-it-is">What it is</a></li>
+<li><a href="#connect">Connect</a></li>
+<li><a href="#try-these-questions">Try these questions</a></li>
+<li><a href="#the-tools">The tools</a></li>
+<li><a href="#what-the-data-covers">What the data covers</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#run-it-on-your-own-machine">Run it on your own machine</a></li>
+<li><a href="#credit-and-license">Credit and license</a></li>
+<li><a href="#privacy">Privacy</a></li>
+<li><a href="#support">Support</a></li>
+</ul>
+</nav>
+<main class="text">
+<h1>Help</h1>
+<p class="lede">Open Tennis Data lets an AI app answer questions about professional tennis from a real dataset: ATP and WTA tour-level singles since 1968. This page covers connecting to the hosted server, what to ask, the tools, the limits of the data and how to fix common problems.</p>
+
+<h2 id="what-it-is">What it is</h2>
+<p>The hosted server is an MCP server at <code>https://mcp.opentennisdata.com/mcp</code>. Any AI app that supports remote MCP servers can connect to it.</p><ul>
+<li><strong>Free and open:</strong> no account, no sign-in and no API key.</li>
+<li><strong>Read-only:</strong> it has nine tools, and every one only reads the tennis database. It cannot change anything.</li>
+<li><strong>Honest about gaps:</strong> each answer carries notes when it rests on thin data, and a credit line for the source.</li>
+</ul>
+
+<h2 id="connect">Connect</h2>
+<p><strong>Claude (web, desktop and mobile).</strong> Open Settings, then Connectors, choose Add custom connector and paste the address:</p><div class="code"><header><span>connector url</span><button class="cp" type="button" data-copy="https://mcp.opentennisdata.com/mcp">Copy</button></header><pre tabindex="0"><code>https://mcp.opentennisdata.com/mcp</code></pre></div><p><strong>Claude Code.</strong> Run this once:</p><div class="code"><header><span>bash</span><button class="cp" type="button" data-copy="claude mcp add --transport http opentennisdata https://mcp.opentennisdata.com/mcp">Copy</button></header><pre tabindex="0"><code>claude mcp add --transport http opentennisdata https://mcp.opentennisdata.com/mcp</code></pre></div><p><strong>ChatGPT.</strong> Add a custom connector with the same address.</p><p><strong>Cursor.</strong> Add this to <code>~/.cursor/mcp.json</code> or the project’s <code>.cursor/mcp.json</code>:</p><div class="code"><header><span>mcp.json</span><button class="cp" type="button" data-copy="{
+  &quot;mcpServers&quot;: {
+    &quot;opentennisdata&quot;: {
+      &quot;url&quot;: &quot;https://mcp.opentennisdata.com/mcp&quot;
+    }
+  }
+}">Copy</button></header><pre tabindex="0"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;opentennisdata&quot;: {
+      &quot;url&quot;: &quot;https://mcp.opentennisdata.com/mcp&quot;
+    }
+  }
+}</code></pre></div><p>There is no sign-in step. If your app shows optional sign-in or OAuth fields, leave them empty.</p>
+
+<h2 id="try-these-questions">Try these questions</h2>
+<p>Ask in plain language. Your AI app picks the tools.</p><ol>
+<li>What is the head to head between Carlos Alcaraz and Jannik Sinner, by surface?</li>
+<li>Who was the WTA No. 1 on 1 January 1990, and who were No. 2 and No. 3?</li>
+<li>Federer at his best against Sinner at his best on grass, best of five: who is favored?</li>
+<li>Show Serena Williams’s career record by surface and her titles.</li>
+<li>Who won Wimbledon in 1980, and what was the score in the final?</li>
+<li>Is Casper Ruud better on clay than his own overall level, and how does he compare with the tour?</li>
+</ol><p>A good answer says “as of” the date the data ends and names the source.</p>
+
+<h2 id="the-tools">The tools</h2>
+<table>
+<thead><tr><th scope="col">Tool</th><th scope="col">What it answers</th></tr></thead>
+<tbody>
+<tr><td><code>search_players</code></td><td>Finds a player by name, forgiving accents and small typos, and returns the player’s id</td></tr>
+<tr><td><code>player_profile</code></td><td>One player’s career: record by surface, level and year, titles, ranking peaks and Elo peaks</td></tr>
+<tr><td><code>head_to_head</code></td><td>Every meeting between two players of the same tour, with tallies by surface and level, finals and deciding sets</td></tr>
+<tr><td><code>player_matches</code></td><td>A player’s matches, filtered by opponent, dates, surface, level, round or result, with totals</td></tr>
+<tr><td><code>surface_splits</code></td><td>How a player does on each surface, against their own baseline and against the tour average</td></tr>
+<tr><td><code>ranking_history</code></td><td>A player’s ranking over time, or the top of a tour on a given date</td></tr>
+<tr><td><code>tournament_draw</code></td><td>One edition of a tournament round by round, with the event’s past champions</td></tr>
+<tr><td><code>elo</code></td><td>Ratings on a date, peaks, a tour’s top list, and an estimated win chance between two players</td></tr>
+<tr><td><code>data_coverage</code></td><td>Where the data ends and how complete each column is, by tour and decade</td></tr>
+</tbody>
+</table>
+
+<h2 id="what-the-data-covers">What the data covers</h2>
+<ul>
+<li><strong>Scope:</strong> ATP and WTA tour-level singles main draws since 1968: Grand Slams, Masters and WTA 1000 events, other tour events, the year-end finals, the Olympics, and the Davis Cup and Billie Jean King Cup. It holds about 361,000 matches.</li>
+<li><strong>Where it ends:</strong> the last tournament in the data started on 25 May 2026, and rankings run to 8 June 2026. It is not live. The <code>data_coverage</code> tool always states the current end date.</li>
+<li><strong>Not included:</strong> doubles, live scores, and Challenger or ITF events.</li>
+<li><strong>Rankings:</strong> ATP from 1973 and WTA from 1984. Some weekly lists are missing in the source, so counts of weeks at No. 1 run below official totals.</li>
+<li><strong>Serve and return statistics:</strong> ATP from 1991 and WTA from 2003, partial until 2016. A missing statistic is missing, never zero.</li>
+<li><strong>Dates:</strong> a match’s date is the start date of its tournament, not the day it was played.</li>
+<li><strong>Walkovers:</strong> win and loss records leave them out, as the tours do.</li>
+<li><strong>Men and women:</strong> ATP and WTA Elo ratings are separate scales. The server does not compare a man with a woman.</li>
+</ul><p>The project’s repository lists <a href="https://github.com/OpenTennisData/opentennisdata/blob/main/skills/data-integrity-guardrails/references/coverage.md">how complete the data is</a> and <a href="https://github.com/OpenTennisData/opentennisdata/blob/main/skills/data-integrity-guardrails/references/known-differences.md">where it differs from official records</a>.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li><strong>Rate limit:</strong> 60 requests a minute per caller. Above it, the server replies with a rate limit message that says how many seconds to wait.</li>
+<li><strong>No free-form queries:</strong> the hosted server has no SQL tool. Questions that rank many players at once, such as the biggest upsets in a tournament’s history, need a local copy.</li>
+<li><strong>Long lists are paged:</strong> match lists come in pages. Records and counts come from each tool’s totals, not from counting the rows shown.</li>
+</ul>
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead><tr><th scope="col">Problem</th><th scope="col">Likely cause</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>The app cannot connect</td><td data-l="Cause:">The address is missing its <code>/mcp</code> ending, or the app does not support remote MCP servers</td><td data-l="Fix:">Paste the full address, and check your app’s documentation for custom connectors</td></tr>
+<tr><td>A “Rate limit” message</td><td data-l="Cause:">Too many requests in one minute</td><td data-l="Fix:">Wait the number of seconds in the message and ask again</td></tr>
+<tr><td>A name is refused with a list of players</td><td data-l="Cause:">The name fits several players</td><td data-l="Fix:">Use the full name, such as “Venus Williams”, or the player id from the list</td></tr>
+<tr><td>“No player matches”</td><td data-l="Cause:">A spelling the search could not place</td><td data-l="Fix:">Ask the app to search players with part of the name</td></tr>
+<tr><td>A statistic is missing</td><td data-l="Cause:">It was never recorded for that era or tour</td><td data-l="Fix:">Ask what the data covers for those years</td></tr>
+<tr><td>The answer stops in 2026</td><td data-l="Cause:">The data ends with the tournaments that started on 25 May 2026</td><td data-l="Fix:">Treat recent form and rankings as “as of” that date</td></tr>
+<tr><td>A number differs from an official record</td><td data-l="Cause:">A known difference in the source data</td><td data-l="Fix:">See the list of known differences linked above</td></tr>
+<tr><td>No verdict between a man and a woman</td><td data-l="Cause:">The two tours’ ratings are separate scales</td><td data-l="Fix:">Compare players within one tour</td></tr>
+</tbody>
+</table>
+
+<h2 id="run-it-on-your-own-machine">Run it on your own machine</h2>
+<p>A local copy adds a tenth tool, <code>run_sql</code>, for your own read-only queries. It needs Node 20 or later. The download is about 470 MB and builds a 120 MB database.</p><div class="code"><header><span>bash</span><button class="cp" type="button" data-copy="npx -y opentennisdata sync
+claude mcp add opentennisdata -- npx -y opentennisdata">Copy</button></header><pre tabindex="0"><code>npx -y opentennisdata sync
+claude mcp add opentennisdata -- npx -y opentennisdata</code></pre></div><p>The <a href="https://github.com/OpenTennisData/opentennisdata#readme">README</a> has the setup for Claude Desktop and Cursor, and the five optional skills that teach an AI app to read tennis data carefully.</p>
+
+<h2 id="credit-and-license">Credit and license</h2>
+<ul>
+<li><strong>Data:</strong> Jeff Sackmann / <a href="https://www.tennisabstract.com/">Tennis Abstract</a> (tennis_atp and tennis_wta), licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Credit it when you use the data. Non-commercial use only, and adaptations carry the same license.</li>
+<li><strong>Code, skills and docs:</strong> Apache License 2.0.</li>
+<li><strong>Support:</strong> Open Tennis Data is supported by <a href="https://smashpoint.pro">Smashpoint.pro</a>. The tools’ answers carry no sponsor content.</li>
+</ul>
+
+<h2 id="privacy">Privacy</h2>
+<p>The <a href="privacy">privacy policy</a> explains what the hosted server receives and keeps.</p>
+
+<h2 id="support">Support</h2>
+<ul>
+<li><strong>Questions and bug reports:</strong> open an issue on <a href="https://github.com/OpenTennisData/opentennisdata/issues">GitHub</a>.</li>
+<li><strong>Email:</strong> <a href="mailto:opentennisdata@matterstudio.at">opentennisdata@matterstudio.at</a></li>
+<li><strong>Security reports:</strong> write to <a href="mailto:opentennisdata@matterstudio.at">opentennisdata@matterstudio.at</a> rather than opening a public issue.</li>
+</ul>
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span><a href="help">Help</a> · <a href="privacy">Privacy</a> · <a href="terms">Terms</a></span>
+    <span>Supported by <a href="https://smashpoint.pro">Smashpoint.pro</a> · <a href="https://github.com/OpenTennisData/opentennisdata">Source on GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; }
+  setTimeout(() => b.textContent = 'Copy', 1600);
+});
+// theme (the saved choice is applied in <head>, before the page paints)
+const root = document.documentElement;
+document.getElementById('theme').addEventListener('click', () => {
+  const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('otd-theme', root.dataset.theme); } catch {}
+});
+</script>
+</body>
+</html>
