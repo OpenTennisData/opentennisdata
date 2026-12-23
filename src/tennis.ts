@@ -213,7 +213,7 @@ export const STATS_AGG = `
   count(*) FILTER (WHERE deciding_set AND NOT won) AS deciding_sets_lost`;
 
 /** player_matches rows with the three "has what the rate needs" flags. */
-const withFlags = (where: string) => `
+export const withFlags = (where: string) => `
   SELECT *, has_stats AS ok, has_game_stats AS okg,
          has_stats AND bp_faced IS NOT NULL AND opp_bp_faced IS NOT NULL AND bp_saved IS NOT NULL AND opp_bp_saved IS NOT NULL AS okb
   FROM player_matches WHERE ${where}`;

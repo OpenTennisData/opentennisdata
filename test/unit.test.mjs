@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linkEvents } from '../dist/events.js';
+import { judge } from '../dist/pressure.js';
 import { bestOf5, eloWinProb } from '../dist/tennis.js';
 
 const ed = (tour, id, name, year, date, category = 'tour') =>
@@ -53,4 +54,15 @@ test('Elo win chance and best of 5', () => {
   assert.ok(Math.abs(bestOf5(0.5) - 0.5) < 1e-9);
   for (const p of [0.55, 0.7, 0.9]) assert.ok(bestOf5(p) > p, `best of 5 favours the better player at ${p}`);
   for (const p of [0.1, 0.3]) assert.ok(bestOf5(p) < p);
+});
+
+test('pressure verdicts: past the luck margin, within it, or too few to say', () => {
+  // 100 tie-breaks at an expected 50%: one standard error is 5, the margin 9.8.
+  const at = won => judge('tiebreaks', won, 100, 50, 25);
+  assert.equal(at(50).luck_margin, 9.8);
+  assert.deepEqual([at(59).verdict, at(60).verdict, at(41).verdict, at(40).verdict], ['within_luck', 'above', 'within_luck', 'below']);
+  assert.deepEqual([at(60).pct, at(60).expected_pct, at(60).difference, at(60).lost], [60, 50, 10, 40]);
+  assert.equal(judge('finals', 15, 19, 9.5, 4.75).verdict, 'too_few', 'under 20 results');
+  assert.equal(judge('after_two_sets_down', 7, 33, 2.9, 2.6).verdict, 'too_few', 'under 5 expected wins');
+  assert.deepEqual([judge('finals', 0, 0, 0, 0).pct, judge('finals', 0, 0, 0, 0).verdict], [null, 'none'], 'nothing is empty, not zero');
 });

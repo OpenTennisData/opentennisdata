@@ -4,14 +4,14 @@ A free kit for asking AI agents about professional tennis. It has three parts:
 
 1. **Data.** One ATP and WTA dataset from 1968: players, events, matches, rankings and
    Elo ratings, with a table that measures how complete each column is.
-2. **Tools.** An MCP server with ten read-only tools that any MCP client can call.
-3. **Skills.** Five playbooks that teach an agent how to answer tennis questions
+2. **Tools.** An MCP server with twelve read-only tools that any MCP client can call.
+3. **Skills.** Six playbooks that teach an agent how to answer tennis questions
    without misreading the data.
 
 ## Quick start
 
 **Hosted.** Point any MCP client at `https://mcp.opentennisdata.com/mcp`. There is
-nothing to install. It has all ten tools, with tighter limits on `run_sql` than a server
+nothing to install. It has all twelve tools, with tighter limits on `run_sql` than a server
 on your own machine.
 
 - **Claude Code**: `claude mcp add --transport http opentennisdata https://mcp.opentennisdata.com/mcp`
@@ -42,7 +42,7 @@ npx -y opentennisdata sync
 download is done. `npx -y opentennisdata info` shows what was built and where the data
 ends. Set `OPENTENNISDATA_HOME` to keep the data somewhere else.
 
-Then connect a client. Each snippet starts the server over stdio, with all ten tools.
+Then connect a client. Each snippet starts the server over stdio, with all twelve tools.
 
 **Claude Code**
 
@@ -88,6 +88,10 @@ skill.
 - *Scout Swiatek against Gauff on clay.* (`match-preview`)
 - *Is Ruud a clay specialist, or just good?* (`surface-specialist-analysis`)
 - *Biggest upsets in Wimbledon history by Elo?* (`elo-and-upset-finder`)
+- *Is Djokovic clutch in tie-breaks, or just better than everyone?* With
+  `pressure-profile`: he won 65.1% of them, and a player of his level wins about 61.6%.
+  The gap is within luck.
+- *Who has the longest winning streak on clay?* (`leaders`: Nadal, 81 matches)
 - *Djokovic against Nadal by surface. How many of their matches went the distance?*
 - *Who was WTA No. 1 on 1 January 1990, and for how long?*
 
@@ -103,6 +107,8 @@ skill.
 | `ranking_history` | A player's ranking over time, or the top N on a date |
 | `tournament_draw` | One edition's draw by round, with the event's past champions; editions linked across renames |
 | `elo` | Ratings on a date, peaks, best 52 weeks, Elo top N, and calibrated win chances between two players, Bo3 and Bo5 |
+| `leaders` | Ranked lists for one tour: titles, wins, win rate, winning streaks, aces, tie-breaks, holds, breaks and more, by surface, level, event, years or opponent rank, with a minimum sample for every percentage |
+| `pressure` | Tie-breaks, deciding sets, comebacks, finals and break points against what the player's own level explains, with the margin luck allows; for one player, or a tour's furthest from expectation |
 | `data_coverage` | Where the data ends, which columns are filled for which years, the schema and code tables |
 | `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row, size, memory and time limits: 500 rows and 5 seconds on the hosted server, 1,000 rows and 10 seconds on your own machine |
 
@@ -117,6 +123,7 @@ statistics, small samples, sparse ranking years) and the credit line for the dat
 | [`match-preview`](skills/match-preview/SKILL.md) | A pre-match brief: form, surface splits career and last 52 weeks, serve and return, break points, head to head, Elo forecast |
 | [`surface-specialist-analysis`](skills/surface-specialist-analysis/SKILL.md) | Specialists measured against their own baseline and the tour, not by raw win rate |
 | [`elo-and-upset-finder`](skills/elo-and-upset-finder/SKILL.md) | Upsets by Elo forecast and by rank gap, giant-killing runs, splits by level and best-of |
+| [`pressure-profile`](skills/pressure-profile/SKILL.md) | Whether a player is better in tight moments than their own level explains, by more than luck, and how to say so when they are not |
 | [`prime-versus-prime`](skills/prime-versus-prime/SKILL.md) | Two players at their peaks, within one tour: Elo windows, dominance over each era, win chance by surface |
 
 ## The data
@@ -210,11 +217,11 @@ and may not run it commercially.
 
 ## The question set
 
-[`eval/questions.mjs`](eval/questions.mjs) holds 41 questions with answers checked
-against the database: 20 facts, 10 traps (statistics that were never recorded,
-cross-tour comparisons, list counts against official week counts) and 11 analyses
+[`eval/questions.mjs`](eval/questions.mjs) holds 44 questions with answers checked
+against the database: 21 facts, 10 traps (statistics that were never recorded,
+cross-tour comparisons, list counts against official week counts) and 13 analyses
 that the skills cover. [`eval/run.mjs`](eval/run.mjs) asks each question twice on the
-Claude API, once with the ten tools alone and once with the tools and the skills, and
+Claude API, once with the tools alone and once with the tools and the skills, and
 grades each answer by pattern checks and, for traps and analyses, a grader model
 against a rubric.
 
@@ -249,7 +256,7 @@ $0.55.
 npm run eval
 ```
 
-runs all 82 answers and writes `eval/results/<time>/summary.md`. `--budget` caps the
+runs all 88 answers and writes `eval/results/<time>/summary.md`. `--budget` caps the
 estimated spend, grading included (default $25; `0` for no cap). `--only F01,G02`,
 `--conditions tools` and `--model` narrow a run; `--grade <results.jsonl>` re-grades
 saved answers. A sign-in or request error stops the run at the first failure.
@@ -334,6 +341,10 @@ missed: the skills answer said Swiatek retired against Ann Li in Madrid 2026 in 
 second round, her first match, but that was her second match, in the round of 32, after
 a win over Daria Snigur.
 
+All of these runs used the first 41 questions and the ten tools of that time. The
+`leaders` and `pressure` tools, the `pressure-profile` skill and their three questions
+came later and have not been scored yet.
+
 Read these as a first measure, not a benchmark: 41 questions written for this project,
 one run of each answer, and the same model answering and grading. Reading every
 failure of the first run found 12 wrong verdicts among its 17 failures: text patterns
@@ -358,10 +369,11 @@ and the hosted server.
 npm test
 ```
 
-The tests build the code, run unit tests, then check the ten tools against known
+The tests build the code, run unit tests, then check the tools against known
 records: Federer 1251–275 with 103 titles, Djokovic–Nadal 31–29, Serena Williams 73
 titles, events linked across renames, `run_sql` refusing writes, files and URLs. They
-also check that forecasts are calibrated. The data tests are skipped when no database
+also check that forecasts are calibrated, and that the pressure yardstick is fair: across
+a whole tour the results centre on zero. The data tests are skipped when no database
 is present. `test/sql-process.test.mjs` attacks `run_sql` on a small made-up database;
 CI runs it again in a container with 1 GB of memory.
 
@@ -371,11 +383,13 @@ src/
   events.ts    links tournament editions into events across years and renames
   elo.ts       Elo ratings and forecast calibration
   tennis.ts    queries behind the tools
-  server.ts    the MCP server and its ten tools
+  leaders.ts   ranked lists across a tour
+  pressure.ts  tight situations against a player's own level, and against luck
+  server.ts    the MCP server and its twelve tools
   db.ts        the read-only database
   sql.ts, sql-worker.ts  run_sql's own process and its limits
   stdio.ts, http.ts, cli.ts
-skills/        the five Agent Skills
+skills/        the six Agent Skills
 test/          node:test suites
 eval/          the question set and its runner
 scripts/       load-check.mjs: a running server under run_sql load

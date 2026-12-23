@@ -53,7 +53,7 @@
 <h2 id="what-it-is">What it is</h2>
 <p>The hosted server is an MCP server at <code>https://mcp.opentennisdata.com/mcp</code>. Any AI app that supports remote MCP servers can connect to it.</p><ul>
 <li><strong>Free and open:</strong> no account, no sign-in and no API key.</li>
-<li><strong>Read-only:</strong> it has ten tools, and every one only reads the tennis database. It cannot change anything.</li>
+<li><strong>Read-only:</strong> it has twelve tools, and every one only reads the tennis database. It cannot change anything.</li>
 <li><strong>Honest about gaps:</strong> each answer carries notes when it rests on thin data, and a credit line for the source.</li>
 </ul>
 
@@ -79,6 +79,8 @@
 <li>Federer at his best against Sinner at his best on grass, best of five: who is favored?</li>
 <li>Show Serena Williams’s career record by surface and her titles.</li>
 <li>Who won Wimbledon in 1980, and what was the score in the final?</li>
+<li>Who has the longest winning streak on clay?</li>
+<li>Is Novak Djokovic better in tie-breaks than his level explains, or is it luck?</li>
 <li>Is Casper Ruud better on clay than his own overall level, and how does he compare with the tour?</li>
 </ol><p>A good answer says “as of” the date the data ends and names the source.</p>
 
@@ -94,6 +96,8 @@
 <tr><td><code>ranking_history</code></td><td>A player’s ranking over time, or the top of a tour on a given date</td></tr>
 <tr><td><code>tournament_draw</code></td><td>One edition of a tournament round by round, with the event’s past champions</td></tr>
 <tr><td><code>elo</code></td><td>Ratings on a date, peaks, a tour’s top list, and an estimated win chance between two players</td></tr>
+<tr><td><code>leaders</code></td><td>Ranked lists for one tour: most titles, best win rate, longest winning streaks, most aces and more, by surface, level, event or years</td></tr>
+<tr><td><code>pressure</code></td><td>Whether a player does better in tie-breaks, deciding sets, comebacks, finals and on break points than their own level explains, or whether it is luck</td></tr>
 <tr><td><code>data_coverage</code></td><td>Where the data ends and how complete each column is, by tour and decade</td></tr>
 </tbody>
 </table>
@@ -134,9 +138,9 @@
 </table>
 
 <h2 id="run-it-on-your-own-machine">Run it on your own machine</h2>
-<p>A local copy has the same ten tools, with more room for custom queries and no limit on how many you send. It needs Node 20 or later. The download is about 470 MB and builds a 120 MB database.</p><div class="code"><header><span>bash</span><button class="cp" type="button" data-copy="npx -y opentennisdata sync
+<p>A local copy has the same twelve tools, with more room for custom queries and no limit on how many you send. It needs Node 20 or later. The download is about 470 MB and builds a 120 MB database.</p><div class="code"><header><span>bash</span><button class="cp" type="button" data-copy="npx -y opentennisdata sync
 claude mcp add opentennisdata -- npx -y opentennisdata">Copy</button></header><pre tabindex="0"><code>npx -y opentennisdata sync
-claude mcp add opentennisdata -- npx -y opentennisdata</code></pre></div><p>The <a href="https://github.com/OpenTennisData/opentennisdata#readme">README</a> has the setup for Claude Desktop and Cursor, and the five optional skills that teach an AI app to read tennis data carefully.</p>
+claude mcp add opentennisdata -- npx -y opentennisdata</code></pre></div><p>The <a href="https://github.com/OpenTennisData/opentennisdata#readme">README</a> has the setup for Claude Desktop and Cursor, and the six optional skills that teach an AI app to read tennis data carefully.</p>
 
 <h2 id="credit-and-license">Credit and license</h2>
 <ul>

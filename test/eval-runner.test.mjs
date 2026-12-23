@@ -85,8 +85,8 @@ test('the runner answers, uses tools and skills, grades and summarises', { skip 
     assert.match(r.summary, /Estimated cost, grading included \| \$0\.04 \| \$0\.04 \|/);
     assert.match(r.summary, /## Failures\n\nNone\./);
     // Projection: facts $0.016 a run, traps $0.024 (grader included), analyses
-    // at the overall $0.020: 20×2×0.016 + 10×2×0.024 + 11×2×0.020 = $1.56.
-    assert.match(r.summary, /Projected cost of all 41 questions\*\* in these conditions: about \$1\.56/);
+    // at the overall $0.020: 21×2×0.016 + 10×2×0.024 + 13×2×0.020 = $1.67.
+    assert.match(r.summary, /Projected cost of all 44 questions\*\* in these conditions: about \$1\.67/);
   } finally {
     api.server.close();
   }

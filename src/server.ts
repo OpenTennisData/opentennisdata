@@ -3,8 +3,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { CODES, COLUMN_NOTES } from './codes.js';
 import { NoDataError, QueryError, type Row, TennisDb, sqlMemoryMb } from './db.js';
+import { LEADER_STATS, type LeaderStat, STATS, isRate, leaders, statShare, stillPlaying } from './leaders.js';
 import { ATTRIBUTION, ELO_NOTE, FULL_CREDIT_URL, Notes, footer } from './notes.js';
 import { dbPath } from './paths.js';
+import { type PressureRow, SITUATIONS, SITUATION_IDS, pressureLeaders, pressureProfile } from './pressure.js';
 import {
   CATEGORIES, type MatchFilters, type PlayerSummary, ROUNDS, SURFACES, TOURS, UserError,
   coverage, datasetMeta, eloAt, eloCalibration, eloPeaks, eloTop, eloYearEnd, forecast, headToHead, playerLabel,
@@ -12,7 +14,7 @@ import {
   surfaceSplits, tournamentDraw, years,
 } from './tennis.js';
 
-export const VERSION = '0.1.3';
+export const VERSION = '0.2.0';
 
 // ── The database, opened once and reopened after a sync ───────────────────
 
@@ -171,9 +173,10 @@ const instructions = (sql: boolean) => `Open Tennis Data: ATP and WTA tour-level
 - ATP and WTA Elo ratings are separate scales, and the tours never meet: no rating, dominance measure, win chance or verdict compares a man with a woman.
 - When the data cannot answer a question, say so and why, then offer what it can compute. Do not fill the gap with general knowledge or a guess.
 - Take records and counts from a tool's totals${sql ? ' or a SQL count' : ''}, not by counting listed matches (lists are paged; player_matches totals the W-L and deciding sets of the whole filtered set), and check that the parts you quote add up to the totals you quote.
+- Ranked lists (most titles, best win rate, longest streaks, most aces) come from leaders, one tour at a time. pressure says whether tie-breaks, deciding sets, comebacks, finals and break points went better than a player's own level explains, and whether the gap is more than luck: do not call a player clutch, or a choker, on a raw percentage.
 ${sql
   ? '- run_sql takes read-only DuckDB SQL for anything the other tools do not cover; data_coverage with include_schema lists the tables, columns and codes.'
-  : '- This server has no run_sql. A question that needs a query across many players or matches (league tables, the biggest upsets, specialists ranked across a tour) cannot be answered here: say so, give what the other tools show for the players named, and mention that a locally run Open Tennis Data server adds run_sql.'}`;
+  : '- This server has no run_sql. A question that needs a query across many matches and that leaders and pressure do not cover (the biggest upsets, specialists ranked across a tour) cannot be answered here: say so, give what the other tools show for the players named, and mention that a locally run Open Tennis Data server adds run_sql.'}`;
 
 /** The most a run_sql answer holds. */
 const SQL_MAX_BYTES = 1_000_000;
@@ -589,7 +592,160 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     return ok(lines.join('\n'), { player: p, rating: at, peaks: pk.peaks, best_52_weeks: pk.best_52_weeks, year_end: ye, comparison, ratings: [] }, notes);
   }));
 
-  // ── 9. data_coverage ──
+  // ── 9. leaders ──
+  server.registerTool('leaders', {
+    title: 'Leaders',
+    description: 'Ranked lists for one tour: who has the most or the best of a statistic, over a career or any selection of matches (surface, event category, one tournament, years, best of 5, against top-N opponents). Counts: matches won or played, titles, finals, longest winning streaks, aces, tie-breaks and deciding sets won. Percentages, with a minimum sample: matches, tie-breaks and deciding sets won, holds, breaks, serve and return points won, first serves, aces, double faults, break points saved and converted. Use it for "most titles on clay", "best win rate at Wimbledon", "most aces in 2025", "longest streaks since 2000".',
+    inputSchema: {
+      tour: z.enum(TOURS).describe('atp (men) or wta (women). One tour per list: the tours are never ranked together.'),
+      stat: z.enum(LEADER_STATS).describe('What to rank by. win_streak lists runs of wins, so a player can appear twice.'),
+      ...filterIn,
+      tournament: z.string().optional().describe('Only this event: tournament or event name contains this ("Wimbledon", "Indian Wells").'),
+      opponent_rank_max: z.number().int().min(1).optional().describe('Only matches against opponents ranked this or better at the time, e.g. 10. Not for titles and finals.'),
+      country: z.string().length(3).optional().describe('Only players of this IOC country code, e.g. "ESP".'),
+      active_only: z.boolean().default(false).describe('Only players with a match in the last 52 weeks of the data.'),
+      min_sample: z.number().int().min(1).optional().describe('Percentages only: the fewest matches (or tie-breaks, deciding sets, break points) to be listed. Default: a quarter of the most any player in the selection has.'),
+      lowest_first: z.boolean().default(false).describe('Percentages only: the lowest first.'),
+      limit: z.number().int().min(1).max(100).default(10),
+    },
+    outputSchema: out({ tour: z.string(), stat: z.string(), unit: z.string(), qualified: any, min_sample: any, leaders: z.array(any) }),
+    annotations: { title: 'Leaders', ...readOnly },
+  }, async ({ tour, stat, tournament, opponent_rank_max, country, active_only, min_sample, lowest_first, limit, ...f }) => run(async db => {
+    const rate = isRate(stat);
+    if (lowest_first && !rate) throw new UserError(`lowest_first is for percentages; "${stat}" is a count.`);
+    const flt = filters(f, { tournament, opponent_rank_max });
+    const def = STATS[stat];
+    const [meta, share, res] = await Promise.all([
+      datasetMeta(db), statShare(db, tour, stat, flt),
+      (async () => leaders(db, tour, {
+        stat, filters: flt, country, min_sample: rate ? min_sample : undefined, lowest_first, limit,
+        active_since: active_only ? await stillPlaying(db, tour) : undefined,
+      }))(),
+    ]);
+    const T = tour.toUpperCase();
+    const notes = new Notes();
+    const windowed = !!(flt.year || flt.since);
+    const early = !flt.year && (!flt.since || flt.since < '1990');
+    if (!flt.until && !flt.year) notes.dataEnd(meta, tour);
+    if (share && share.matches) {
+      notes.add(share.with_stats === 0
+        ? `None of the ${share.matches} matches in this selection has these statistics (${tour === 'atp' ? 'ATP statistics start in 1991' : 'WTA statistics start in 2003 and are partial until 2016'}): the list is empty for that reason, not because the numbers are zero.`
+        : share.with_stats < share.matches && `${share.with_stats} of the ${share.matches} matches in this selection (${Math.round((100 * share.with_stats) / share.matches)}%) have these statistics (${
+          tour === 'atp' ? 'ATP: from 1991' : def.needs === 'has_game_stats' ? 'WTA: service games mostly from 2015' : 'WTA: from 2003, partial until 2016'}); the rest are left out.${
+          (flt.year ?? Number(flt.since?.slice(0, 4) ?? 0)) < (tour === 'atp' ? 1991 : 2016) ? ' Players from before then are missing, or shown on part of a career.' : ''}`);
+    }
+    if (stat === 'titles' || stat === 'finals') {
+      notes.add('A final won by walkover counts as a title. Team events have no titles.')
+        .add(early && 'Counts for players of the 1970s and 1980s can differ from the official ones by several titles, mostly on the women\'s side: the source lists slightly different events. Say "in this data".');
+    } else if (stat === 'win_streak') {
+      notes.add('Each row is one run of wins, so a player can appear twice. Walkovers neither extend nor end a run; a loss by retirement ends it. Team events (Davis Cup and the like) count, as they do in win-loss records, so a run can differ from an official list that leaves them out.')
+        .add(!!describeFilters(flt) && 'Only matches that fit the filters are looked at: a loss elsewhere does not end a run here.');
+    } else if (!rate && early) {
+      notes.add('The data starts in 1968, and team events count: totals of players from the first decades can differ from official ones.');
+    }
+    if (stat === 'aces') notes.add('Ace totals can differ from the official ones by a few hundred over a long career: team events count here, and matches without statistics do not.');
+    if (rate && res.leaders.length) notes.sample(Number(res.min_sample), `${res.sample_of} at the lowest`);
+    if (rate && !windowed && res.leaders.some(x => x['active'])) notes.add('Rates of players still playing are not final: most careers end with a decline that theirs have not had.');
+
+    const line = (x: Row) => {
+      const who = `${x['rank']}. ${x['name']} [${x['player_id']}] ${x['country'] ?? ''}`.trimEnd();
+      const span = x['first_year'] === x['last_year'] ? `${n(x['first_year'])}` : `${n(x['first_year'])}–${n(x['last_year'])}`;
+      const playing = x['active'] ? ', still playing' : '';
+      if (stat === 'win_streak') {
+        const at = (k: string) => `${x[`${k}_tournament`]} ${x[`${k}_season`]}`;
+        return `${who}: ${x['value']} (${at('first')} to ${at('last')}); ${x['unbroken'] ? 'no loss after it in this selection' : `ended by ${x['ended_by']}, ${at('ended')} ${roundWords(x['ended_round'])}`}`;
+      }
+      if (stat === 'titles') return `${who}: ${x['value']} titles (${x['grand_slam_titles']} Grand Slams), ${x['finals_lost']} finals lost, ${span}${playing}`;
+      if (stat === 'finals') return `${who}: ${x['value']} finals, won ${x['titles']}, ${span}${playing}`;
+      const of = stat === 'win_pct' ? wl(x)
+        : stat === 'tiebreak_win_pct' ? `${x['tiebreaks_won']}–${x['tiebreaks_lost']}`
+          : stat === 'deciding_set_win_pct' ? `${x['deciding_sets_won']}–${x['deciding_sets_lost']}`
+            : rate ? `${x['sample']} ${res.sample_of}` : null;
+      return rate ? `${who}: ${x['value']}% (${of}), ${span}${playing}`
+        : `${who}: ${x['value']} ${def.unit}${stat === 'matches_won' || stat === 'matches_played' ? ` (${wl(x)})` : stat === 'aces' ? ` in ${x['matches_with_stats']} matches with statistics` : stat === 'tiebreaks_won' ? `, lost ${x['tiebreaks_lost']}` : `, lost ${x['deciding_sets_lost']}`}, ${span}${playing}`;
+    };
+    const pool = [active_only && 'players still playing', country && `players from ${country.toUpperCase()}`].filter(Boolean).join(', ');
+    const head = `${T} ${lowest_first ? 'lowest ' : ''}${def.label}${describeFilters(flt)}${pool ? `, ${pool}` : ''}${
+      rate && res.leaders.length ? `; at least ${res.min_sample} ${res.sample_of}${min_sample ? '' : ' (a quarter of the most by any of them)'}, ${res.qualified} players` : ''}`;
+    const text = res.leaders.length
+      ? [`${head}:`, ...res.leaders.map(line), ...(res.ties_left_out ? [`(${res.ties_left_out} more level with the last one listed)`] : [])].join('\n')
+      : `${head}: nobody in the data fits.`;
+    return ok(text, { tour, filters: flt, country: country?.toUpperCase() ?? null, active_only, lowest_first, ...res }, notes);
+  }));
+
+  // ── 10. pressure ──
+  const VERDICTS: Record<PressureRow['verdict'], string> = {
+    above: 'better than expected, by more than luck explains', below: 'worse than expected, by more than luck explains',
+    within_luck: 'within luck', too_few: 'too few to judge', none: '',
+  };
+  server.registerTool('pressure', {
+    title: 'Under pressure',
+    description: 'Is a player better in tight moments than their own level explains, or is it luck? Tie-breaks, deciding sets, matches after losing or winning the first set, comebacks from two sets down, finals, and break points saved and converted: for each the record, what was to be expected of a player of that level in the same spots, the gap, the margin luck alone allows, and a verdict. Without a player: who on a tour is furthest above (or below) expectation in one situation, and how many would be by chance. Use it for "is X clutch?", "who is best in tie-breaks for their level?", "does X choke in finals?".',
+    inputSchema: {
+      player: playerIn().optional().describe('One player: a name or a player_id. Leave it out for a list across a tour (then give tour and situation).'),
+      tour: tourIn,
+      situation: z.enum(SITUATION_IDS).optional().describe('One situation. Needed for a list; with a player the default is all of them.'),
+      ...filterIn,
+      opponent_rank_max: z.number().int().min(1).optional().describe('Only matches against opponents ranked this or better at the time, e.g. 10.'),
+      active_only: z.boolean().default(false).describe('List: only players with a match in the last 52 weeks of the data.'),
+      min_sample: z.number().int().min(20).optional().describe('List: the fewest tie-breaks (deciding sets, finals, break points) to be listed. Default: a quarter of the most any player has.'),
+      lowest_first: z.boolean().default(false).describe('List: furthest below expectation first.'),
+      limit: z.number().int().min(1).max(100).default(10).describe('List: how many players.'),
+    },
+    outputSchema: out({ player: any, level: any, situations: z.array(any), tour_list: any }),
+    annotations: { title: 'Under pressure', ...readOnly },
+  }, async ({ player, tour, situation, opponent_rank_max, active_only, min_sample, lowest_first, limit, ...f }) => run(async db => {
+    const flt = filters(f, { opponent_rank_max });
+    const yardstick = 'Expected: how often established tour players with the same chance came through the same situation. The chance is each match\'s Elo forecast, moved to both players\' own levels (how the player did against those forecasts in all these matches, and the opponent over their career). For break points it is how often tour players save them in matches where they win the same share of serve points.';
+    const row = (x: Row) => `${x['won']}–${x['lost']} (${pct(x['pct'])}), expected ${pct(x['expected_pct'])}: ${signed(x['difference'])}, luck margin ±${n(x['luck_margin'])}`;
+
+    if (!player) {
+      if (!tour || !situation) throw new UserError(`Give a player, or a tour and a situation for a list (${SITUATION_IDS.join(', ')}).`);
+      if (tour === 'wta' && situation === 'after_two_sets_down') throw new UserError('The data holds only a handful of WTA best-of-5 matches (a few year-end finals): too few for this. Try after_losing_first_set.');
+      const [meta, res] = await Promise.all([datasetMeta(db), pressureLeaders(db, tour, { situation, filters: flt, min_sample, active_only, lowest_first, limit })]);
+      const notes = new Notes();
+      if (!flt.until && !flt.year) notes.dataEnd(meta, tour);
+      notes.add(yardstick)
+        .add('Luck margin: 95 in 100 players of exactly the expected strength would land within it. The order is by how far each is beyond that margin\'s reach (the gap set against luck), so a small gap over many results can rank above a large one over few.')
+        .add(res.qualified > 0 && `Whoever tops a list of ${res.qualified} is there partly by luck. Name a player as an exception only when the gap is well past the margin.`);
+      if (situation.startsWith('break_points')) notes.add(`Break points are recorded for ${tour === 'atp' ? 'ATP matches from 1991' : 'WTA matches from 2003, partly until 2016'}: earlier players are missing.`);
+      const b = res.beyond_luck;
+      const text = res.leaders.length ? [
+        `${tour.toUpperCase()}, ${res.label.toLowerCase()} against expectation${describeFilters(flt)}${active_only ? ', players still playing' : ''}; at least ${res.min_sample}, ${res.qualified} players. ${lowest_first ? 'Furthest below first' : 'Furthest above first'}:`,
+        ...res.leaders.map(x => `${x['rank']}. ${x['name']} [${x['player_id']}] ${x['country'] ?? ''}: ${row(x)}${x['verdict'] === 'within_luck' ? ' (within luck)' : ''}`),
+        '',
+        `Beyond luck: ${b.above} above and ${b.below} below expectation; chance alone would put about ${b.each_by_chance_alone} on each side. Spread of all ${res.qualified}: ${res.spread_vs_luck?.toFixed(2) ?? '–'} times what luck alone gives (1.0 = no real differences between players).`,
+      ].join('\n') : `No ${tour.toUpperCase()} player has enough results for "${res.label}"${describeFilters(flt)} to be judged.`;
+      return ok(text, { player: null, level: null, situations: [], filters: flt, tour_list: { tour, active_only, lowest_first, ...res } }, notes);
+    }
+
+    const R = await resolvePlayer(db, player, tour);
+    const p = R.player;
+    const [meta, res] = await Promise.all([datasetMeta(db), pressureProfile(db, p.player_id, p.tour, flt)]);
+    const notes = new Notes().add(resolvedNote(player, R));
+    const played = res.level.wins + res.level.losses;
+    if (!played) return ok(`${p.name} has no tour-level matches${describeFilters(flt)}.`, { player: p, level: null, situations: [], filters: flt, tour_list: null }, notes);
+    const shown = res.situations.filter(x => (!situation || x.situation === situation) && (x.total > 0 || situation));
+    const end = meta[`${p.tour}_last_match`];
+    if (!flt.until && !flt.year && p.last_match && end && Date.parse(end) - Date.parse(p.last_match) < 366 * 864e5) notes.dataEnd(meta, p.tour);
+    notes.add(yardstick)
+      .add(`Luck margin: 95 in 100 players of exactly the expected strength would land within it.${shown.length > 4 ? ' With this many situations checked, about one player in three has at least one outside it by chance alone: a single one is a hint, not proof.' : ''}`)
+      .add(!situation?.startsWith('break_points') && 'Deciding sets, first sets and comebacks count only matches played to the end; walkovers are left out everywhere.')
+      .add(shown.some(x => x.verdict === 'too_few') && 'Situations with under 20 results, or under 5 expected wins or losses, get no verdict.');
+    if (!situation || situation.startsWith('break_points')) {
+      if (!res.matches_with_break_points) notes.add(`None of these ${res.matches} matches has break-point counts (${p.tour === 'atp' ? 'ATP: from 1991' : 'WTA: from 2003, partial until 2016'}): not recorded, not zero.`);
+      else if (res.matches_with_break_points < res.matches) notes.add(`Break points rest on the ${res.matches_with_break_points} of ${res.matches} matches that have them.`);
+    }
+    const lv = res.level;
+    const text = [
+      `${p.name} [${p.player_id}] under pressure${describeFilters(flt)}, matches ${res.first_date} to ${res.last_date}:`,
+      `Level: ${lv.wins}–${lv.losses} (${pct(lv.win_pct)}); Elo forecasts gave ${pct(lv.elo_expected_pct)}. The rest is read against this level, not against an average player.`,
+      ...shown.map(x => (x.total ? `${x.label}: ${row(x)}; ${VERDICTS[x.verdict]}` : `${x.label}: none in the data`)),
+    ].join('\n');
+    return ok(text, { player: p, level: lv, situations: shown, filters: flt, matches: res.matches, matches_with_break_points: res.matches_with_break_points, tour_list: null }, notes);
+  }));
+
+  // ── 11. data_coverage ──
   server.registerTool('data_coverage', {
     title: 'Data coverage',
     description: `What the data holds and how complete it is: version, source, build date, the last match and ranking per tour, row counts, license, the Elo method, and the measured share of filled values per column by tour and decade (or year). include_schema adds every table and column, the codes (category, level, round, entry, outcome) and column notes${sql ? ', for writing run_sql queries' : ''}. Check it before trusting a statistic from an early era.`,
@@ -656,7 +812,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     return ok(lines.join('\n'), { dataset, coverage: cov, ...extra }, notes);
   }));
 
-  // ── 10. run_sql ──
+  // ── 12. run_sql ──
   if (sql) {
     const maxCap = opts.sqlMaxRows ?? 1000;
     const timeoutMs = opts.sqlTimeoutMs ?? 10_000;

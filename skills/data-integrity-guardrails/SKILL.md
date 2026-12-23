@@ -1,6 +1,6 @@
 ---
 name: data-integrity-guardrails
-description: Rules for reporting tennis numbers from the Open Tennis Data MCP server (ATP and WTA since 1968) without misleading anyone. Use whenever you answer a tennis question with its tools (player_profile, head_to_head, surface_splits, elo, run_sql and the rest): before stating a record, a rate, a streak, a ranking count or a comparison across eras or tours, and when a question asks for something the data does not hold. The other Open Tennis Data skills build on it.
+description: Rules for reporting tennis numbers from the Open Tennis Data MCP server (ATP and WTA since 1968) without misleading anyone. Use whenever you answer a tennis question with its tools (player_profile, head_to_head, surface_splits, elo, leaders, pressure, run_sql and the rest): before stating a record, a rate, a streak, a ranking count or a comparison across eras or tours, and when a question asks for something the data does not hold. The other Open Tennis Data skills build on it.
 license: Apache-2.0. The references/ files quote figures from CC BY-NC-SA 4.0 data.
 ---
 
@@ -74,6 +74,11 @@ differs from official records.
   sets of everything its filters match; `head_to_head` tallies deciding sets too, and
   gives the current run of wins oldest first, each meeting named by season and round:
   quote that run as it stands, and give each meeting you name its own round.
+- For a ranked list (most titles, best win rate, longest streaks) use `leaders`, and give
+  the minimum sample with any percentage. Counts for players of the 1970s and 1980s can
+  differ from official ones: say "in this data".
+- Call a player clutch, or weak under pressure, only when `pressure` finds a gap beyond
+  luck. A high tie-break or deciding-set record on its own mostly shows a good player.
 - Name an event by its season, not its start date's year. Each match carries a `season`,
   and they differ at the turn of the year: the United Cup dated 27 December 2024 is the
   2025 edition, played in January 2025.

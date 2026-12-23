@@ -17,6 +17,11 @@ Figures from Jeff Sackmann / Tennis Abstract data, CC BY-NC-SA 4.0.
 | Federer–Nadal head to head | 16–24 | 16–24 | agrees |
 | Lendl titles | 95 | 94 | an event the ATP does not count |
 | Graf titles | 108 | 107 | an event the WTA does not count |
+| Navratilova titles | 169 | 167 | the source's event list differs |
+| Evert titles | 147 | 157 | the source's event list differs |
+| Isner career aces | 14,663 | 14,470 | the matches counted differ: 365 of these aces came in team events |
+| Longest winning streaks, women | Navratilova 74, Graf 66 | 74, 66 | agrees |
+| Longest winning streak, men | Borg 49 (1978), Borg 48, Vilas 46 | sources differ: Borg 49 or Vilas 46 | team events count here, and Borg gave walkovers during his run, which do not end a run here |
 | Weeks at No. 1 (Djokovic, Federer, Borg) | 377, 307, 94 ranking lists | 428, 310, 109 weeks | the source skips some weekly lists; see rule 8 |
 
 ## How the source files some events

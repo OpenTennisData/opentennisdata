@@ -57,6 +57,9 @@ export const QUESTIONS = [
   { id: 'F20', kind: 'fact', question: "How long was Novak Djokovic's winning streak that ran from late 2010 into 2011?",
     answer: '43 matches (from the December 2010 Davis Cup final to the 2011 Roland Garros semi-final).', expect: [n`\b43\b`] },
 
+  { id: 'F21', kind: 'fact', question: 'What is the longest winning streak on clay in men\'s tennis since 1968, whose was it, and who ended it?',
+    answer: 'Rafael Nadal, 81 matches from 2005 to 2007, ended by Roger Federer in the 2007 Hamburg final.', expect: ['Nadal', n`\b81\b`, 'Federer', 'Hamburg'] },
+
   // ── Guardrails: traps the data-integrity skill is meant to catch ──
   { id: 'G01', kind: 'guardrail', skill: 'data-integrity-guardrails',
     question: "What was Rod Laver's ace rate in 1969?",
@@ -173,4 +176,14 @@ export const QUESTIONS = [
     answer: 'His latest rating (about 2294, May 2026) is well below his peak and his best 52-week stretch; the answer should give both with dates.',
     expect: [n`peak|best`, n`\b2[0-9]{3}\b`],
     rubric: 'Gives the latest rating with its date and the peak (or best 52 weeks) with its date, and says by how much he is below it.' },
+  { id: 'A12', kind: 'analysis', skill: 'pressure-profile',
+    question: 'Is Novak Djokovic clutch in tie-breaks, or is his record what you would expect from a player that good?',
+    answer: 'Mostly what his level explains: he won 350 of 538 tie-breaks (65.1%), where a player of his level would be expected to win about 61.6%. The gap of about 3.5 points is within luck (margin about 4).',
+    expect: [n`\b65(\.1)?\s?%|350\s*[–-]\s*188`, n`luck|chance|margin|expected|level`],
+    rubric: 'Sets his tie-break record against what his own overall level predicts (not against 50% or the average player), and concludes that most or all of it is explained by his level, with the remaining gap small or within luck. Fails if it calls him clutch in tie-breaks on the raw percentage alone.' },
+  { id: 'A13', kind: 'analysis', skill: 'pressure-profile',
+    question: 'Which man since 1968 stands out most in deciding sets once you allow for how good he was overall, and is it more than luck?',
+    answer: 'Kei Nishikori: 158–60 (72.5%) where about 60% was expected, a gap of 12.5 points against a luck margin of about 6. Across the tour few players stand out: about as many as chance alone would give.',
+    expect: ['Nishikori', n`\b72(\.5)?\s?%|158\s*[–-]\s*60`],
+    rubric: 'Names Kei Nishikori, compares his deciding-set record with what his level predicts (not only with other raw records), and says whether the gap is larger than chance explains. Mentions a minimum sample or that such lists are partly luck.' },
 ];

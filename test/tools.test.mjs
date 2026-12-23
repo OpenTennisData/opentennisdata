@@ -1,4 +1,4 @@
-// The ten tools against a built database, checked against known records.
+// The tools against a built database, checked against known records.
 // Skipped when no database is present (run `opentennisdata sync` first, or
 // set OPENTENNISDATA_HOME).
 import { test, before, after } from 'node:test';
@@ -50,11 +50,11 @@ test('the skills give the same credit line as the tools', () => {
   }
 });
 
-test('the ten tools are there, read-only', { skip }, async () => {
+test('the twelve tools are there, read-only', { skip }, async () => {
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(t => t.name).sort(), [
-    'data_coverage', 'elo', 'head_to_head', 'player_matches', 'player_profile',
-    'ranking_history', 'run_sql', 'search_players', 'surface_splits', 'tournament_draw',
+    'data_coverage', 'elo', 'head_to_head', 'leaders', 'player_matches', 'player_profile',
+    'pressure', 'ranking_history', 'run_sql', 'search_players', 'surface_splits', 'tournament_draw',
   ]);
   for (const t of tools) assert.equal(t.annotations?.readOnlyHint, true, t.name);
 });
@@ -66,7 +66,7 @@ test('without run_sql (the hosted set-up) nothing mentions it', { skip }, async 
   await c.connect(b);
   try {
     const { tools } = await c.listTools();
-    assert.equal(tools.length, 9);
+    assert.equal(tools.length, 11);
     assert.ok(!tools.some(t => t.name === 'run_sql'));
     for (const t of tools) assert.doesNotMatch(t.description ?? '', /run_sql/, t.name);
     const text = c.getInstructions() ?? '';
@@ -333,4 +333,120 @@ test('Elo forecasts are calibrated: expected upsets match actual upsets', { skip
   for (const row of r.data.rows) {
     assert.ok(Math.abs(row.actual - row.expected) < 0.01, `${row.tour} best of ${row.best_of}: ${row.actual} vs ${row.expected}`);
   }
+});
+
+// ── leaders ──
+
+const names = r => r.data.leaders.map(x => x.name);
+
+test('leaders: titles and wins match the known records and the other tools', { skip }, async () => {
+  const men = await call('leaders', { tour: 'atp', stat: 'titles', limit: 3 });
+  assert.deepEqual(men.data.leaders.map(x => [x.name, x.value]), [['Jimmy Connors', 109], ['Roger Federer', 103], ['Novak Djokovic', 101]]);
+  const slams = await call('leaders', { tour: 'wta', stat: 'titles', category: ['grand_slam'], limit: 3 });
+  assert.deepEqual(slams.data.leaders.map(x => [x.name, x.value]), [['Serena Williams', 23], ['Steffi Graf', 22], ['Martina Navratilova', 18]]);
+  assert.equal(slams.data.ties_left_out, 1, 'Evert has 18 too, and the answer says one more is level');
+  assert.match(slams.text, /1 more level with the last one listed/);
+  const wimbledon = await call('leaders', { tour: 'atp', stat: 'titles', tournament: 'Wimbledon', limit: 1 });
+  assert.deepEqual([names(wimbledon)[0], wimbledon.data.leaders[0].value], ['Roger Federer', 8]);
+  const grass = await call('leaders', { tour: 'atp', stat: 'matches_won', surface: 'Grass', limit: 1 });
+  assert.deepEqual([names(grass)[0], grass.data.leaders[0].value], ['Roger Federer', 192]);
+  const y2023 = await call('leaders', { tour: 'wta', stat: 'titles', year: 2023, limit: 1 });
+  assert.deepEqual([names(y2023)[0], y2023.data.leaders[0].value], ['Iga Swiatek', 6]);
+  // The same player, the same numbers as player_profile.
+  const rate = await call('leaders', { tour: 'atp', stat: 'win_pct', limit: 1 });
+  const top = rate.data.leaders[0];
+  const profile = await call('player_profile', { player: top.player_id });
+  assert.deepEqual([top.wins, top.losses, top.value], [profile.data.career_tour_level.wins, profile.data.career_tour_level.losses, profile.data.career_tour_level.win_pct]);
+});
+
+test('leaders: the longest winning streaks, and what ended them', { skip }, async () => {
+  const men = await call('leaders', { tour: 'atp', stat: 'win_streak', limit: 7 });
+  assert.deepEqual(men.data.leaders.map(x => [x.name, x.value]), [['Bjorn Borg', 49], ['Bjorn Borg', 48], ['Guillermo Vilas', 46],
+    ['Ivan Lendl', 44], ['Novak Djokovic', 43], ['John McEnroe', 42], ['Roger Federer', 41]]);
+  const djokovic = men.data.leaders[4];
+  assert.deepEqual([djokovic.ended_by, djokovic.ended_tournament, djokovic.ended_season, djokovic.ended_round], ['Roger Federer', 'Roland Garros', 2011, 'SF']);
+  const women = await call('leaders', { tour: 'wta', stat: 'win_streak', limit: 3 });
+  assert.deepEqual(women.data.leaders.map(x => [x.name, x.value]), [['Martina Navratilova', 74], ['Steffi Graf', 66], ['Martina Navratilova', 58]]);
+  const clay = await call('leaders', { tour: 'atp', stat: 'win_streak', surface: 'Clay', limit: 1 });
+  assert.deepEqual([names(clay)[0], clay.data.leaders[0].value], ['Rafael Nadal', 81]);
+  assert.ok(clay.data.coverage_notes.some(x => /a loss elsewhere does not end a run/.test(x)));
+});
+
+test('leaders: every percentage has a bar, the default or the one asked for, and lists each player once', { skip }, async () => {
+  const def = await call('leaders', { tour: 'atp', stat: 'tiebreak_win_pct', limit: 100 });
+  assert.ok(def.data.min_sample >= 100 && def.data.leaders.every(x => x.sample >= def.data.min_sample));
+  assert.match(def.text, new RegExp(`at least ${def.data.min_sample} tie-breaks \\(a quarter of the most`));
+  const own = await call('leaders', { tour: 'atp', stat: 'tiebreak_win_pct', min_sample: 100, limit: 100 });
+  assert.equal(own.data.min_sample, 100);
+  assert.equal(new Set(own.data.leaders.map(x => x.player_id)).size, own.data.leaders.length, 'each player once');
+  assert.ok(own.data.qualified > def.data.qualified && own.data.qualified < 1000, `${own.data.qualified} players`);
+  const low = await call('leaders', { tour: 'atp', stat: 'hold_pct', lowest_first: true, limit: 2 });
+  const high = await call('leaders', { tour: 'atp', stat: 'hold_pct', limit: 2 });
+  assert.ok(low.data.leaders[0].value <= low.data.leaders[1].value && low.data.leaders[1].value < high.data.leaders[1].value);
+  const spain = await call('leaders', { tour: 'atp', stat: 'titles', country: 'esp', active_only: true, limit: 1 });
+  assert.equal(names(spain)[0], 'Carlos Alcaraz');
+});
+
+test('leaders: a statistic never recorded gives an empty list that says so; what does not apply is refused', { skip }, async () => {
+  const r = await call('leaders', { tour: 'wta', stat: 'hold_pct', year: 1995 });
+  assert.deepEqual(r.data.leaders, []);
+  assert.ok(r.data.coverage_notes.some(x => /empty for that reason, not because the numbers are zero/.test(x)));
+  const all = await call('leaders', { tour: 'atp', stat: 'aces', limit: 1 });
+  assert.ok(all.data.coverage_notes.some(x => /Players from before then are missing/.test(x)));
+  for (const args of [{ stat: 'titles', opponent_rank_max: 10 }, { stat: 'titles', category: ['team'] }, { stat: 'aces', lowest_first: true }]) {
+    assert.equal((await call('leaders', { tour: 'atp', ...args })).isError, true, JSON.stringify(args));
+  }
+});
+
+// ── pressure ──
+
+const situation = (r, s) => r.data.situations.find(x => x.situation === s);
+
+test('pressure: Nishikori is exceptional in deciding sets, Djokovic in tie-breaks is not beyond his level', { skip }, async () => {
+  const n = await call('pressure', { player: 'Nishikori' });
+  const d = situation(n, 'deciding_sets');
+  assert.deepEqual([d.won, d.lost, d.verdict], [158, 60, 'above']);
+  assert.ok(d.difference > 1.5 * d.luck_margin);
+  // The same count as player_matches gives, and figures that add up.
+  const m = await call('player_matches', { player: 'Nishikori', limit: 1 });
+  assert.deepEqual(m.data.deciding_sets, { won: d.won, lost: d.lost });
+  assert.deepEqual([n.data.level.wins, n.data.level.losses], [m.data.wins, m.data.losses]);
+  for (const s of n.data.situations) assert.ok(Math.abs(s.pct - s.expected_pct - s.difference) < 0.051, s.label);
+  assert.equal(situation(n, 'after_two_sets_down').verdict, 'too_few');
+  assert.equal(situation(n, 'after_losing_first_set').total + situation(n, 'after_winning_first_set').total <= 682, true);
+  const j = await call('pressure', { player: 'Djokovic', situation: 'tiebreaks' });
+  assert.equal(j.data.situations.length, 1);
+  assert.deepEqual([j.data.situations[0].won, j.data.situations[0].lost, j.data.situations[0].verdict], [350, 188, 'within_luck']);
+  assert.match(j.text, /expected 6\d(\.\d)?%.*within luck/);
+});
+
+test('pressure: the yardstick is fair (a whole tour centres on zero, spread close to luck)', { skip }, async () => {
+  for (const tour of ['atp', 'wta']) {
+    for (const s of ['tiebreaks', 'deciding_sets', 'after_losing_first_set', 'after_winning_first_set', 'finals', 'break_points_saved', 'break_points_converted']) {
+      const { tour_list: t } = (await call('pressure', { tour, situation: s, limit: 1, ...(s === 'finals' && { min_sample: 20 }) })).data;
+      assert.ok(t.qualified > 75, `${tour} ${s}: ${t.qualified} players`);
+      assert.ok(Math.abs(t.centre) < 0.15, `${tour} ${s}: centre ${t.centre}`);
+      assert.ok(t.spread_vs_luck > 0.85 && t.spread_vs_luck < 1.25, `${tour} ${s}: spread ${t.spread_vs_luck}`);
+    }
+  }
+});
+
+test('pressure: lists count each player once, say what luck gives, and refuse what cannot be judged', { skip }, async () => {
+  const r = await call('pressure', { tour: 'atp', situation: 'deciding_sets', min_sample: 60, limit: 100 });
+  assert.equal(names({ data: r.data.tour_list })[0], 'Kei Nishikori');
+  assert.equal(new Set(r.data.tour_list.leaders.map(x => x.player_id)).size, 100);
+  assert.ok(r.data.tour_list.qualified < 1000);
+  assert.match(r.text, /chance alone would put about/);
+  const evert = await call('pressure', { player: 'Chris Evert' });
+  assert.equal(situation(evert, 'break_points_saved'), undefined);
+  assert.ok(evert.data.coverage_notes.some(x => /not recorded, not zero/.test(x)));
+  assert.equal((await call('pressure', { tour: 'atp' })).isError, true);
+  assert.equal((await call('pressure', { situation: 'finals' })).isError, true);
+  assert.equal((await call('pressure', { tour: 'wta', situation: 'after_two_sets_down' })).isError, true);
+});
+
+test('pressure: finals allow for finalists who beat their Elo too; Federer is within luck there, not below', { skip }, async () => {
+  const f = await call('pressure', { player: 'Roger Federer', situation: 'finals' });
+  const [x] = f.data.situations;
+  assert.deepEqual([x.won, x.lost, x.verdict], [103, 53, 'within_luck']);
 });
