@@ -3,7 +3,7 @@
 // set OPENTENNISDATA_HOME).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ATTRIBUTION, ATTRIBUTION_WITH_TML, FULL_CREDIT_URL } from '../dist/notes.js';
@@ -50,6 +50,17 @@ test('the short credit links to a section that gives the full one', () => {
   assert.match(section, /Jeff Sackmann/);
   assert.match(section, /stats\.tennismylife\.org/);
   assert.match(section, /creativecommons\.org\/licenses\/by-nc-sa\/4\.0/);
+});
+
+test('the sitemap lists every page of the site at its main address', () => {
+  const site = new URL('../site/', import.meta.url);
+  const main = readdirSync(site).filter(f => f.endsWith('.html')).map(f => {
+    const address = `https://opentennisdata.com/${f === 'index.html' ? '' : f.replace(/\.html$/, '')}`;
+    assert.ok(readFileSync(new URL(f, site), 'utf8').includes(`<link rel="canonical" href="${address}">`), f);
+    return address;
+  });
+  const listed = [...readFileSync(new URL('sitemap.xml', site), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
+  assert.deepEqual(listed.sort(), main.sort());
 });
 
 test('the skills give the same credit line as the tools', () => {
