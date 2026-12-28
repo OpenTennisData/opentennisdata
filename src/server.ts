@@ -194,8 +194,8 @@ export interface ServerOptions {
   sqlMemoryMb?: number;
   /** Most run_sql queries running or waiting at once; more are refused as busy (default no cap). */
   sqlMaxPending?: number;
-  /** A per-caller run_sql limit (the HTTP server's): take() is 0 to go ahead, else ms to wait. */
-  sqlLimit?: { perMinute: number; take: () => number };
+  /** A run_sql limit (the HTTP server's) and who it is for (default "per caller"): take() is 0 to go ahead, else ms to wait. */
+  sqlLimit?: { perMinute: number; who?: string; take: () => number };
 }
 
 export function createServer(opts: ServerOptions = {}): McpServer {
@@ -829,7 +829,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     const timeoutMs = opts.sqlTimeoutMs ?? 10_000;
     const memoryMb = opts.sqlMemoryMb ?? sqlMemoryMb('2GB');
     const limit = opts.sqlLimit;
-    const perMinute = limit ? ` At most ${limit.perMinute} queries a minute: answer several questions in one query where you can.` : '';
+    const perMinute = limit ? ` At most ${limit.perMinute} queries a minute ${limit.who ?? 'per caller'}: answer several questions in one query where you can.` : '';
     server.registerTool('run_sql', {
       title: 'Run SQL (read-only)',
       description: `One read-only DuckDB SELECT over the tables players, tournaments, matches, player_matches (every match from each player's side: won, player_score, opponent_*, ace/svpt/... for the player, opp_* for the opponent), rankings, elo_ratings, coverage and dataset_info. Player ids are tour-qualified ('atp:104925'). Leave walkovers out of W-L (outcome <> 'walkover'); filter on has_stats / has_game_stats before averaging statistics and never treat NULL as 0. Up to ${maxCap} rows, ${SQL_MAX_BYTES / 1e6} MB, ${timeoutMs / 1000}s.${perMinute} Call data_coverage with include_schema for the columns and codes.`,
@@ -842,7 +842,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     }, async ({ sql, max_rows }) => run(async db => {
       const wait = limit?.take() ?? 0;
       if (wait > 0) {
-        return fail(`run_sql takes ${limit!.perMinute} queries a minute per caller. Try again in ${Math.ceil(wait / 1000)}s, or answer with the other tools.`);
+        return fail(`run_sql takes ${limit!.perMinute} queries a minute ${limit!.who ?? 'per caller'}. Try again in ${Math.ceil(wait / 1000)}s, or answer with the other tools.`);
       }
       const { columns, rows, cut } = await db.readOnlyQuery(
         sql, { maxRows: max_rows, timeoutMs, memoryMb, maxBytes: SQL_MAX_BYTES }, opts.sqlMaxPending,

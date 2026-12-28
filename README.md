@@ -179,16 +179,24 @@ Streamable HTTP at `/mcp` and a health check at `/health`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `OPENTENNISDATA_RATE_LIMIT` | 60 | Requests per minute per caller |
+| `OPENTENNISDATA_RATE_LIMIT` | 60 | Requests per minute per caller (an IPv4 address or an IPv6 /64 network). Each tool call in a batch counts |
+| `OPENTENNISDATA_APP_RATE_LIMIT` | 600 | The same for Claude and for ChatGPT, each shared by all its users |
+| `OPENTENNISDATA_QUEUE` | 60 | Most tool calls running or waiting at once; more are refused as busy. One caller may hold a quarter of them, Claude or ChatGPT three quarters |
 | `OPENTENNISDATA_TRUST_PROXY` | off | `1` behind one load balancer: the caller is the last `X-Forwarded-For` entry, the one it adds |
 | `OPENTENNISDATA_HOSTED_SQL` | on | `off` removes `run_sql`, and the server's instructions then say it has none |
 | `OPENTENNISDATA_SQL_ROWS` | 500 | Row cap for `run_sql` |
 | `OPENTENNISDATA_SQL_TIMEOUT_MS` | 5000 | Time limit for `run_sql` |
 | `OPENTENNISDATA_SQL_RATE_LIMIT` | 10 | `run_sql` queries per minute per caller, on top of the general limit |
+| `OPENTENNISDATA_APP_SQL_RATE_LIMIT` | 60 | The same for Claude and for ChatGPT, each shared by all its users |
 | `OPENTENNISDATA_SQL_QUEUE` | 4 | Most `run_sql` queries running or waiting at once; more are refused as busy |
 | `OPENTENNISDATA_SQL_MEMORY` | 448MB | Memory limit of the process `run_sql` runs in (2GB on the local server) |
 | `OPENTENNISDATA_DB_MEMORY` | 1GB | The database's memory cap for the other tools; keep it below the machine's memory (512MB on a 1 GB server) |
 | `OPENTENNISDATA_DB_THREADS` | one per processor | Threads per database. `1` is faster on a server with less than one processor |
+
+Claude and ChatGPT send their users' requests from their own servers, so many people share
+a few addresses. The server recognizes both by the address ranges they publish, listed in
+`src/app-addresses.ts`. ChatGPT's list changes: run `node scripts/app-addresses.mjs` before a
+release to update it. A request from an address missing there gets the limit per caller.
 
 The database opens read-only, with external file and network access off, community
 extensions off, a memory cap and the configuration locked. `run_sql` accepts one

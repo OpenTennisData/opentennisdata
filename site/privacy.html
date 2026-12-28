@@ -64,7 +64,7 @@
 </nav>
 <main class="text">
 <h1>Privacy policy</h1>
-<p class="date">Effective date: 22 December 2026</p><p>Open Tennis Data is an open source project that publishes professional tennis data and a hosted MCP server that AI apps can query. It is supported by Smashpoint.pro. In this policy, “we” means the Open Tennis Data project. The policy covers the website at opentennisdata.com and the hosted server at mcp.opentennisdata.com.</p>
+<p class="date">Effective date: 28 December 2026</p><p>Open Tennis Data is an open source project that runs a hosted MCP server, which AI apps can ask about professional tennis. It is supported by Smashpoint.pro. In this policy, “we” means the Open Tennis Data project. The policy covers the website at opentennisdata.com and the hosted server at mcp.opentennisdata.com.</p>
 
 <h2 id="the-short-version">The short version</h2>
 <ul>
@@ -78,10 +78,10 @@
 <p>When you ask your AI app a tennis question, the app decides which tool to call and sends the server a request. That request holds two things.</p><ul>
 <li><strong>The tool call:</strong> the tool’s name and its inputs, such as a player’s name, a tournament, a date range or a surface.</li>
 <li><strong>Connection details:</strong> the IP address the request comes from, the time, and standard technical details such as the name and version of the connecting app. Depending on your app, that address belongs to your AI provider’s servers or to your own device.</li>
-</ul><p>The server does not receive your prompt, your conversation, your files or your app’s memory, and it does not ask for them. Every tool only reads the tennis database, so the server cannot change anything of yours.</p>
+</ul><p>ChatGPT adds more to each request: an anonymous id for you, your conversation and your organization, and hints such as your language, device and rough location. The server does not use them, log them or keep them.</p><p>The server does not receive your prompt, your conversation, your files or your app’s memory, and it does not ask for them. Every tool only reads the tennis database, so the server cannot change anything of yours.</p>
 
 <h2 id="what-is-stored">What is stored</h2>
-<p>The server keeps no log of tool calls. To answer repeat questions faster, it holds recent database lookups and their results in memory, with nothing about who asked. They are never written to disk and are cleared when the server restarts, if not before.</p><p>The server also holds each caller’s IP address in memory to apply a rate limit of 60 requests a minute. That address is not written to disk and is cleared when the server restarts, if not before.</p><p>The website and the server run on Amazon Web Services (AWS). We have not switched on access logs for either, so we keep no list of visits or requests. AWS shows us totals, such as the number of requests and the amount of data sent.</p>
+<p>The server keeps no log of tool calls. To answer repeat questions faster, it holds recent database lookups and their results in memory, with nothing about who asked. They are never written to disk and are cleared when the server restarts, if not before.</p><p>The server also holds the IP address of each caller in memory to apply its <a href="help#limits">request limits</a>. That address is not written to disk and is cleared when the server restarts, if not before. Requests that come from Claude’s or ChatGPT’s own servers are the exception: the server recognizes them by the addresses those companies publish and counts them together, one count for each app, without holding an address.</p><p>The website and the server run on Amazon Web Services (AWS). We have not switched on access logs for either, so we keep no list of visits or requests. AWS shows us totals, such as the number of requests and the amount of data sent.</p>
 
 <h2 id="how-the-information-is-used">How the information is used</h2>
 <ul>
@@ -102,7 +102,7 @@
 <table>
 <thead><tr><th scope="col">Information</th><th scope="col">Kept for</th></tr></thead>
 <tbody>
-<tr><td>IP address used for the rate limit</td><td>In memory only, until the server restarts at the latest</td></tr>
+<tr><td>IP address used for the request limits</td><td>In memory only, until the server restarts at the latest</td></tr>
 <tr><td>Recent lookups and their results, without who asked</td><td>In memory only, until the server restarts at the latest</td></tr>
 <tr><td>Logs of tool calls and visits</td><td>Not kept</td></tr>
 <tr><td>Theme setting</td><td>In your browser, until you clear it</td></tr>

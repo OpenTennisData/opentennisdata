@@ -145,6 +145,7 @@ export class TennisDb {
   private readonly sqlProcess: SqlProcess;
   // In memory only, and with nothing about who asked: the site's privacy page says so.
   private readonly recent = new Recent(16_000_000);
+  private health?: Promise<DuckDBConnection>;
   private constructor(
     private readonly instance: DuckDBInstance,
     private readonly conn: DuckDBConnection,
@@ -196,6 +197,16 @@ export class TennisDb {
       ));
     }
     return this.sql.run(() => this.sqlProcess.query(sql, limits));
+  }
+
+  /**
+   * The data's version, asked of the database on a connection of its own: a
+   * health check must not wait behind the tool calls.
+   */
+  async version(): Promise<string | null> {
+    this.health ??= this.instance.connect();
+    const reader = await (await this.health).runAndReadAll(`SELECT value FROM dataset_info WHERE key = 'version'`);
+    return (reader.getRowObjectsJS()[0]?.['value'] as string | undefined) ?? null;
   }
 
   /** run_sql queries running or waiting. */

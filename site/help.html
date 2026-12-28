@@ -128,8 +128,9 @@
 
 <h2 id="limits">Limits</h2>
 <ul>
-<li><strong>Rate limit:</strong> 60 requests a minute per caller. Above it, the server replies with a rate limit message that says how many seconds to wait.</li>
-<li><strong>Custom queries:</strong> for questions that rank many players at once, such as the biggest upsets in a tournament’s history, your app can write its own read-only database query with the <code>run_sql</code> tool. Each query gets 5 seconds, up to 500 rows and up to 1 MB. The limit is 10 queries a minute per caller.</li>
+<li><strong>Rate limit:</strong> 60 requests a minute per caller. Claude and ChatGPT connect from their own servers, so each of those apps has one limit of 600 requests a minute that everyone using it shares. Above a limit, the server replies with a message that says how many seconds to wait.</li>
+<li><strong>Busy times:</strong> the server works on up to 60 tool calls at once, and one caller can hold only part of them. Above that, it replies that it is busy.</li>
+<li><strong>Custom queries:</strong> for questions that rank many players at once, such as the biggest upsets in a tournament’s history, your app can write its own read-only database query with the <code>run_sql</code> tool. Each query gets 5 seconds, up to 500 rows and up to 1 MB. The limit is 10 queries a minute per caller, or 60 shared by everyone using Claude, and 60 for ChatGPT.</li>
 <li><strong>Long lists are paged:</strong> match lists come in pages. Records and counts come from each tool’s totals, not from counting the rows shown.</li>
 </ul>
 
@@ -138,7 +139,8 @@
 <thead><tr><th scope="col">Problem</th><th scope="col">Likely cause</th><th scope="col">What to do</th></tr></thead>
 <tbody>
 <tr><td>The app cannot connect</td><td data-l="Cause:">The address is missing its <code>/mcp</code> ending, or the app does not support remote MCP servers</td><td data-l="Fix:">Paste the full address, and check your app’s documentation for custom connectors</td></tr>
-<tr><td>A “Rate limit” message</td><td data-l="Cause:">Too many requests in one minute</td><td data-l="Fix:">Wait the number of seconds in the message and ask again</td></tr>
+<tr><td>A “Rate limit” message</td><td data-l="Cause:">Too many requests in one minute, from you or from everyone using the same app</td><td data-l="Fix:">Wait the number of seconds in the message and ask again</td></tr>
+<tr><td>A “server is busy” message</td><td data-l="Cause:">Many questions arrived at the same moment</td><td data-l="Fix:">Ask again in a few seconds</td></tr>
 <tr><td>A custom query is stopped or refused</td><td data-l="Cause:">It went over the time or memory limit, or the server is busy</td><td data-l="Fix:">Ask for fewer years or players, or wait a minute</td></tr>
 <tr><td>A name is refused with a list of players</td><td data-l="Cause:">The name fits several players</td><td data-l="Fix:">Use the full name, such as “Venus Williams”, or the player id from the list</td></tr>
 <tr><td>“No player matches”</td><td data-l="Cause:">A spelling the search could not place</td><td data-l="Fix:">Ask the app to search players with part of the name</td></tr>
