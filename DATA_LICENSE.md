@@ -1,6 +1,8 @@
 # Data license
 
-Open Tennis Data has two sources, with different terms.
+Open Tennis Data has two sources, with different terms. It passes on the files of neither:
+this repository and the npm package hold no data files, and nothing in them downloads any.
+The hosted server (mcp.opentennisdata.com) answers questions from the data.
 
 ## Tennis Abstract
 
@@ -10,24 +12,22 @@ The match, player and ranking data up to June 2026 come from the `tennis_atp` an
 [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 (CC BY-NC-SA 4.0).
 
-Open Tennis Data's data files carry the same license. That covers every table in
-`tennis.duckdb` and every Parquet file in a release, including the tables derived from
-the source: `elo_ratings`, `elo_calibration`, `coverage`, and the event links in
-`tournaments`. The releases hold Tennis Abstract data only.
+A database built from them carries the same license, and so do the tables derived from the
+source: `elo_ratings`, `elo_calibration`, `coverage`, and the event links in `tournaments`.
+To build your own copy, get the files yourself and pass their folder to
+`opentennisdata sync --source <folder>`.
 
 ## TennisMyLife
 
-The hosted server (mcp.opentennisdata.com) also has later matches, and serve statistics
+The hosted server also has later matches, and serve statistics
 Tennis Abstract lacks for early 2026, from [TennisMyLife](https://stats.tennismylife.org).
 Its author allows this project to use them if TennisMyLife is credited and its CSV files
 are not redistributed. That is a permission for Open Tennis Data, not an open license, and
 it does not pass on to you:
 
-- This repository, its releases and the npm package do not hold the files, and nothing in
-  them downloads the files. `release` refuses a database built with them.
 - You can download the files yourself from
   [TennisMyLife](https://stats.tennismylife.org/tennis-match-database) and add them to your
-  own copy with `opentennisdata sync --tennismylife <folder>`. Your use of them comes under
+  own copy with the `--tennismylife <folder>` option of `sync`. Your use of them comes under
   the terms on that page: personal, educational and non-commercial research use only, and
   no redistribution of the files.
 - In a database built with them, `source` or `stats_source` says `tennismylife` on their
@@ -69,6 +69,7 @@ This file covers the data only. The code, the skills and the documentation are l
 under the Apache License 2.0 (see `LICENSE` and `NOTICE`). That license grants no rights
 in the data.
 
-The source repositories have been unreachable since about September 2026. The default
-download is a [public archive](https://github.com/Aneeshers/tennis-sackmann-archive) of
-them from June 2026.
+The source repositories have been unreachable since about September 2026. The hosted
+server's copy comes from an
+[archive of them](https://github.com/Aneeshers/tennis-sackmann-archive) made by someone else
+in June 2026.

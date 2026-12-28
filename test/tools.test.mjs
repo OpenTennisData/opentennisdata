@@ -1,6 +1,6 @@
 // The tools against a built database, checked against known records.
-// Skipped when no database is present (run `opentennisdata sync` first, or
-// set OPENTENNISDATA_HOME).
+// Skipped when no database is present (build one from your own files with
+// `opentennisdata sync --source <folder>`, or set OPENTENNISDATA_HOME).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -8,12 +8,12 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ATTRIBUTION, ATTRIBUTION_WITH_TML, FULL_CREDIT_URL } from '../dist/notes.js';
 import { dbPath } from '../dist/paths.js';
-import { createServer } from '../dist/server.js';
+import { VERSION, createServer } from '../dist/server.js';
 
 const skip = existsSync(dbPath()) ? false : `no database at ${dbPath()}`;
 let client;
 // Who the database under test says its rows come from: with TennisMyLife's
-// matches (the default sync) or without (a release).
+// matches or without.
 let withTml = false;
 let credit = ATTRIBUTION;
 
@@ -67,16 +67,15 @@ test('every page of the site is in the sitemap, with its main address and a link
   assert.deepEqual(listed.sort(), main.sort());
 });
 
-test('the dataset description offers only the public download, with its credit', () => {
-  const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
-  const data = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  assert.equal(data['@type'], 'Dataset');
-  assert.equal(data.license, 'https://creativecommons.org/licenses/by-nc-sa/4.0/');
-  assert.match(data.description, /Jeff Sackmann \/ Tennis Abstract/);
-  // TennisMyLife's matches are on the hosted server only and may not be passed on.
-  assert.doesNotMatch(JSON.stringify(data), /tennismylife/i);
-  const release = `https://github.com/OpenTennisData/opentennisdata/releases/download/data-${data.version}/`;
-  for (const d of data.distribution) assert.ok(d.contentUrl.startsWith(release), d.contentUrl);
+test('nothing public offers the data as a download', () => {
+  const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
+  const pages = readdirSync(new URL('site/', root)).filter(f => /\.(html|txt|xml)$/.test(f)).map(f => `site/${f}`);
+  for (const f of [...pages, 'README.md', 'DATA_LICENSE.md', 'plugin/README.md', 'server.json', 'Dockerfile']) {
+    assert.doesNotMatch(read(f), /opentennisdata\/releases|DataDownload|opentennisdata sync(?! --source)|\.parquet/, f);
+  }
+  const about = JSON.parse(read('site/index.html').match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(about['@type'], 'SoftwareApplication');
+  assert.match(about.creditText, /Tennis Abstract and TennisMyLife/);
 });
 
 test('llms.txt lists every skill, gives the credit, and its links lead somewhere', () => {
@@ -92,12 +91,54 @@ test('llms.txt lists every skill, gives the credit, and its links lead somewhere
   for (const [, file] of text.matchAll(/raw\.githubusercontent\.com\/OpenTennisData\/opentennisdata\/main\/([^)\s]+)/g)) {
     assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), file);
   }
-  for (const [, page] of text.matchAll(/https:\/\/opentennisdata\.com\/([a-z]+)/g)) {
+  for (const [, page] of text.matchAll(/https:\/\/opentennisdata\.com\/([a-z-]+)/g)) {
     assert.ok(existsSync(new URL(`${page}.html`, site)), page);
   }
   for (const f of readdirSync(site).filter(f => f.endsWith('.html'))) {
     assert.ok(readFileSync(new URL(f, site), 'utf8').includes('<link rel="describedby" type="text/plain" href="https://opentennisdata.com/llms.txt">'), f);
   }
+});
+
+test('the MCP registry entry names this server, its version and files that exist', () => {
+  const read = f => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
+  const [entry, pkg] = [read('server.json'), read('package.json')];
+  assert.equal(entry.name, pkg.mcpName);
+  assert.equal(entry.version, pkg.version);
+  assert.equal(entry.version, VERSION);
+  assert.ok(entry.description.length <= 100, 'the registry takes 100 characters');
+  assert.deepEqual(entry.remotes, [{ type: 'streamable-http', url: 'https://mcp.opentennisdata.com/mcp' }]);
+  for (const { src } of entry.icons) assert.ok(existsSync(new URL(src.replace('https://opentennisdata.com/', '../site/'), import.meta.url)), src);
+});
+
+test('every skill has a header that YAML can read', () => {
+  const dir = new URL('../skills/', import.meta.url);
+  for (const skill of readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)) {
+    const header = readFileSync(new URL(`${skill}/SKILL.md`, dir), 'utf8').match(/^---\n([\s\S]*?)\n---\n/)?.[1];
+    assert.ok(header, skill);
+    const fields = header.split('\n').map(line => line.match(/^([a-z-]+): (.+)$/));
+    assert.ok(fields.every(Boolean), `${skill}: one field per line`);
+    // Unquoted, a colon and a space start a new field, and " #" a comment: the whole header is then lost.
+    for (const [, field, value] of fields) assert.doesNotMatch(value, /: | #|^["'\[{&*!|>%@`]/, `${skill}: ${field}`);
+    assert.equal(fields.find(f => f[1] === 'name')?.[2], skill);
+    assert.ok(fields.find(f => f[1] === 'description')?.[2].length <= 1024, `${skill}: description`);
+  }
+});
+
+test('the directory plugin holds the same skills, license, icon and version', () => {
+  const at = f => new URL(`../${f}`, import.meta.url);
+  const files = dir => readdirSync(at(dir), { recursive: true, withFileTypes: true }).filter(d => d.isFile() && d.name !== '.DS_Store')
+    .map(d => `${d.parentPath}/${d.name}`.split(`${dir}/`).at(-1)).sort();
+  assert.deepEqual(files('plugin/skills'), files('skills'), 'run node scripts/plugin.mjs');
+  const pairs = [...files('skills').map(f => [`skills/${f}`, `plugin/skills/${f}`]), ['LICENSE', 'plugin/LICENSE'], ['site/icon.png', 'plugin/assets/icon.png']];
+  for (const [a, b] of pairs) assert.ok(readFileSync(at(a)).equals(readFileSync(at(b))), `${b}: run node scripts/plugin.mjs`);
+  const read = f => JSON.parse(readFileSync(at(f), 'utf8'));
+  for (const f of ['plugin/plugin.json', 'plugin/.claude-plugin/plugin.json']) assert.equal(read(f).version, VERSION, f);
+  for (const f of ['plugin/mcp.json', 'plugin/.mcp.json']) assert.equal(read(f).mcpServers.opentennisdata.url, 'https://mcp.opentennisdata.com/mcp', f);
+  const { interface: listing, review } = read('plugin/plugin.json').extensions['com.openai'];
+  assert.ok(listing.displayName.length <= 30 && listing.shortDescription.length <= 30 && listing.longDescription.length <= 4000);
+  assert.ok(listing.defaultPrompt.length <= 3 && listing.defaultPrompt.every(p => p.length <= 128));
+  assert.equal(review.test_cases.positive.length, 5);
+  assert.equal(review.test_cases.negative.length, 3);
 });
 
 test('the skills give the same credit line as the tools', () => {

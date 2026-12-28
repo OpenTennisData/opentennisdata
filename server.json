@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.OpenTennisData/opentennisdata",
+  "title": "Open Tennis Data",
+  "description": "ATP and WTA singles since 1968: matches, rankings, Elo, head to head. Free, read-only, no sign-in.",
+  "version": "0.4.0",
+  "websiteUrl": "https://opentennisdata.com",
+  "repository": {
+    "url": "https://github.com/OpenTennisData/opentennisdata",
+    "source": "github"
+  },
+  "icons": [
+    { "src": "https://opentennisdata.com/icon.png", "mimeType": "image/png", "sizes": ["512x512"] }
+  ],
+  "remotes": [
+    { "type": "streamable-http", "url": "https://mcp.opentennisdata.com/mcp" }
+  ]
+}

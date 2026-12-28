@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "opentennisdata": { "type": "http", "url": "https://mcp.opentennisdata.com/mcp" }
+  }
+}

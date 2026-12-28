@@ -1,6 +1,6 @@
 # Open Tennis Data
 
-> Free, open source tools that let AI agents answer questions about professional tennis from a real dataset: ATP and WTA tour-level singles since 1968. An MCP server with twelve read-only tools, six Agent Skills, and the data as a download.
+> Free, open source tools that let AI agents answer questions about professional tennis from a real dataset: ATP and WTA tour-level singles since 1968. A free hosted MCP server with twelve read-only tools, and six Agent Skills.
 
 ### Connect
 
@@ -8,7 +8,7 @@ The hosted MCP server is at https://mcp.opentennisdata.com/mcp (Streamable HTTP)
 
 - Claude Code: `claude mcp add --transport http opentennisdata https://mcp.opentennisdata.com/mcp`
 - Claude, ChatGPT, Cursor and other MCP clients: add a custom connector with the address above.
-- On your own machine, with Node 20 or later: run `npx -y opentennisdata sync` once to build the database, then use `npx -y opentennisdata` as a local (stdio) MCP server.
+- The data is not offered as a download: it belongs to the people who collected it. The code is open source, so anyone with their own data files can run a copy: see the README.
 
 ### Tools
 
@@ -27,7 +27,7 @@ The hosted MCP server is at https://mcp.opentennisdata.com/mcp (Streamable HTTP)
 
 ### Before you answer from this data
 
-- It is not live. On the hosted server, matches run to the team finals of November 2026 and weekly rankings to 8 June 2026. The download, and a local copy unless you add later matches yourself, end with the 2026 French Open. `data_coverage` gives the exact dates: say "as of" them.
+- It is not live. On the hosted server, matches run to the team finals of November 2026 and weekly rankings to 8 June 2026. `data_coverage` gives the exact dates: say "as of" them.
 - It covers tour-level singles main draws only: no doubles, no live scores, no Challenger or ITF events.
 - Serve and return statistics start in 1991 for the ATP and 2003 for the WTA, and are partial until 2016. A missing statistic is missing, never zero.
 - Win-loss records leave out walkovers, as the tours do.
@@ -41,16 +41,16 @@ Matches up to the 2026 French Open, players and rankings are by Jeff Sackmann / 
 
 ## Docs
 
-- [README](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/README.md): set-up for each client, all tools, tables, the eval scores and how to run your own server
+- [README](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/README.md): set-up for each client, all tools, tables, the eval scores and how to run your own copy
 - [Help](https://opentennisdata.com/help): connecting, example questions, limits and troubleshooting
 - [How the Elo ratings work](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/docs/elo.md): the method and the win chance forecast
 
 ## Data
 
+- [Where to get ATP and WTA match data](https://opentennisdata.com/atp-wta-match-data): the sources that are still online since Jeff Sackmann's repositories went offline, and their terms
 - [How complete the data is](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/data-integrity-guardrails/references/coverage.md): measured by tour, year and column
 - [Known differences](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/data-integrity-guardrails/references/known-differences.md): where the data differs from official records
 - [Data license](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/DATA_LICENSE.md): who made the data and what you may do with it
-- [Downloads](https://github.com/OpenTennisData/opentennisdata/releases): dated releases as Parquet files and one DuckDB database
 
 ## Skills
 

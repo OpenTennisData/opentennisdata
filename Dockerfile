@@ -1,16 +1,12 @@
-# The hosted MCP server: the HTTP transport with the database baked in.
+# The hosted MCP server: the HTTP transport with a database baked in.
 #
-#   docker build -t opentennisdata .
-#       builds the database from the default source (downloads about 700 MB)
-#   docker build -t opentennisdata --build-context data=./release .
-#       uses a database you already built (a folder holding tennis.duckdb,
-#       such as the output of `opentennisdata release --out release`)
+#   docker build -t opentennisdata --build-context data=<folder holding tennis.duckdb> .
 #   docker run -p 8080:8080 opentennisdata
 #
-# The image holds CC BY-NC-SA 4.0 data: whoever runs it must keep the credit
-# and the license (see DATA_LICENSE.md), and may not run it commercially.
-# With a database that also holds TennisMyLife's data (sync --tennismylife), which
-# may not be passed on, never push the image to a public registry.
+# Build the database first, from data files you have: opentennisdata sync --source <folder>
+# writes it to ~/.opentennisdata. This project passes on no data, and nothing here
+# downloads any. The image then holds that data: keep it private, never push it to a public
+# registry, and keep to the terms of the data's owners (see DATA_LICENSE.md).
 
 ARG NODE_IMAGE=node:24-slim
 
@@ -22,14 +18,9 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN npx tsc
 
-# The database, built from the source. Replace this stage with
-# --build-context data=<folder holding tennis.duckdb> to skip the download.
-FROM build AS data
-ARG OPENTENNISDATA_SOURCE=
-ENV OPENTENNISDATA_HOME=/tmp/otd
-RUN node dist/cli.js sync ${OPENTENNISDATA_SOURCE:+--source "$OPENTENNISDATA_SOURCE"} \
- && cp /tmp/otd/tennis.duckdb /tennis.duckdb \
- && rm -rf /tmp/otd
+# Replaced by --build-context data=<folder holding tennis.duckdb>.
+FROM ${NODE_IMAGE} AS data
+RUN echo "No database given. Add: --build-context data=<folder holding tennis.duckdb>" >&2; exit 1
 
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \

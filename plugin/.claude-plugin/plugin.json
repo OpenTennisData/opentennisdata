@@ -1,0 +1,12 @@
+{
+  "name": "open-tennis-data",
+  "displayName": "Open Tennis Data",
+  "version": "0.4.0",
+  "description": "Answers questions about ATP and WTA singles since 1968 from a real dataset, with twelve read-only tools and six skills that keep an agent from misreading tennis data.",
+  "author": { "name": "Open Tennis Data", "url": "https://opentennisdata.com" },
+  "homepage": "https://opentennisdata.com",
+  "privacyPolicyUrl": "https://opentennisdata.com/privacy",
+  "repository": "https://github.com/OpenTennisData/opentennisdata",
+  "license": "Apache-2.0",
+  "keywords": ["tennis", "atp", "wta", "sports-data", "elo-rating"]
+}

@@ -1,25 +1,24 @@
 import { closeSync, copyFileSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
-import { Readable } from 'node:stream';
+import type { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { type BuildInfo, type Scope, build, isDataFile } from './build.js';
 import { csvDir, dataHome, dbPath } from './paths.js';
 import { addTennisMyLife, tennisMyLifeFiles } from './tennismylife.js';
 
-/**
- * The default source: an archive mirror of Jeff Sackmann's tennis_atp and
- * tennis_wta repositories, taken in June 2026. The original repositories
- * (github.com/JeffSackmann/tennis_atp, …/tennis_wta) went offline in
- * September 2026. Any folder or archive in the same layout works as a
- * source: pass --source, or set OPENTENNISDATA_SOURCE.
- */
-export const DEFAULT_SOURCE = 'https://github.com/Aneeshers/tennis-sackmann-archive';
-
-/** The README section on matches after the archive ends. */
-export const LATER_MATCHES = 'https://github.com/OpenTennisData/opentennisdata#later-matches';
+/** The README section on getting files and building a copy. */
+export const OWN_COPY = 'https://github.com/OpenTennisData/opentennisdata#run-your-own-copy';
 
 export interface SyncOptions {
+  /**
+   * The files to build from: a folder, or a .tar.gz of one, in the layout of
+   * Jeff Sackmann's tennis_atp and tennis_wta. This project passes on no
+   * data and downloads none: whoever builds a copy gets the files themselves.
+   * Not given: the files of the last sync are used again.
+   */
   source?: string;
+  /** Where the files came from, in words or as an address: data_coverage shows it. */
+  origin?: string;
   home?: string;
   scope?: Scope;
   /**
@@ -32,13 +31,6 @@ export interface SyncOptions {
 
 const isUrl = (s: string) => /^https?:\/\//i.test(s);
 
-// A GitHub repository URL -> its tarball. Other URLs are taken as a .tar.gz.
-function archiveUrl(source: string): string {
-  const gh = source.match(/^https?:\/\/github\.com\/([^/]+)\/([^/#?]+?)(?:\.git)?\/?(?:tree\/([^#?]+))?$/i);
-  if (gh) return `https://github.com/${gh[1]}/${gh[2]}/archive/${gh[3] ?? 'HEAD'}.tar.gz`;
-  return source;
-}
-
 // The tour folder a data file belongs in, from its name.
 const tourOf = (name: string) => (name.startsWith('atp_') ? 'atp' : 'wta');
 
@@ -46,7 +38,7 @@ const tourOf = (name: string) => (name.startsWith('atp_') ? 'atp' : 'wta');
  * Streams a .tar.gz and writes out only the tennis data CSVs, flattened into
  * <dest>/{atp,wta}/. A minimal ustar reader: 512-byte headers, PAX `path`
  * overrides, everything else skipped. No external `tar` needed, and a 700 MB
- * archive never lands on disk whole.
+ * archive is never unpacked whole.
  */
 async function extractDataFiles(body: Readable, dest: string): Promise<number> {
   let buf: Buffer = Buffer.alloc(0);
@@ -141,7 +133,16 @@ function copyDataFiles(dir: string, dest: string): number {
 export async function sync(opts: SyncOptions = {}) {
   const log = opts.log ?? (line => process.stderr.write(line + '\n'));
   const home = opts.home ?? dataHome();
-  const source = opts.source || process.env['OPENTENNISDATA_SOURCE'] || DEFAULT_SOURCE;
+  const given = opts.source || process.env['OPENTENNISDATA_SOURCE'];
+  if (given && isUrl(given)) {
+    throw new Error(`This tool downloads no data. Download the files from ${given} yourself, then pass their folder: sync --source <folder>. See ${OWN_COPY}`);
+  }
+  const reuse = !given && ['atp', 'wta'].some(t => existsSync(join(csvDir(home), t)));
+  if (!given && !reuse) {
+    throw new Error(`sync needs your data files: sync --source <folder>. This project passes on no data; ${OWN_COPY} says where to get files. `
+      + 'The hosted server needs none of this: https://mcp.opentennisdata.com/mcp');
+  }
+  const source = resolve(given ?? csvDir(home));
   const incoming = join(home, 'csv.incoming');
   rmSync(incoming, { recursive: true, force: true });
   mkdirSync(incoming, { recursive: true });
@@ -151,7 +152,7 @@ export async function sync(opts: SyncOptions = {}) {
   let kind: 'archive' | 'directory';
   let tmlAddedAt: string | undefined;
   try {
-    // First, so that a wrong folder is known before the long download.
+    // First, so that a wrong folder is known before the long build.
     const kept = join(csvDir(home), 'tml');
     if (opts.tennismylife) {
       const names = addTennisMyLife(resolve(opts.tennismylife), join(incoming, 'tml'));
@@ -162,24 +163,16 @@ export async function sync(opts: SyncOptions = {}) {
       tmlAddedAt = before.tennismylife_added_at;
       log(`Keeping the TennisMyLife files added before (--no-tennismylife leaves them out): ${names.join(', ')}`);
     }
-    if (isUrl(source)) {
+    if (/\.(tar\.gz|tgz)$/i.test(source)) {
       kind = 'archive';
-      const url = archiveUrl(source);
-      log(`Downloading ${url}`);
-      const res = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': 'opentennisdata' } });
-      if (!res.ok || !res.body) throw new Error(`Download failed: HTTP ${res.status} for ${url}`);
-      count = await extractDataFiles(Readable.fromWeb(res.body as never), incoming);
-    } else if (/\.(tar\.gz|tgz)$/i.test(source)) {
-      kind = 'archive';
-      const file = resolve(source);
-      log(`Reading ${file}`);
-      count = await extractDataFiles(createReadStream(file), incoming);
+      if (!existsSync(source)) throw new Error(`No such file: ${source}`);
+      log(`Reading ${source}`);
+      count = await extractDataFiles(createReadStream(source), incoming);
     } else {
       kind = 'directory';
-      const dir = resolve(source);
-      if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new Error(`Not a folder: ${dir}`);
-      log(`Reading ${dir}`);
-      count = copyDataFiles(dir, incoming);
+      if (!existsSync(source) || !statSync(source).isDirectory()) throw new Error(`Not a folder: ${source}`);
+      log(reuse ? 'Using the files of the last sync' : `Reading ${source}`);
+      count = copyDataFiles(source, incoming);
     }
     if (count === 0) {
       throw new Error(
@@ -197,23 +190,27 @@ export async function sync(opts: SyncOptions = {}) {
     rmSync(incoming, { recursive: true, force: true });
   }
 
-  const info: BuildInfo = { source, source_kind: kind, synced_at: new Date().toISOString(), tennismylife_added_at: tmlAddedAt };
+  const info: BuildInfo = {
+    // Never the path: the database may be served to others.
+    source: opts.origin || (reuse && before.source) || 'files supplied by whoever built this database',
+    source_kind: (reuse && before.source_kind) || kind,
+    synced_at: (reuse && before.synced_at) || new Date().toISOString(),
+    tennismylife_added_at: tmlAddedAt,
+  };
   writeFileSync(join(home, 'source.json'), JSON.stringify(info, null, 2));
   const meta = await build(csvDir(home), dbPath(home), { ...info, scope: opts.scope }, log);
   log(`Database ready: ${dbPath(home)}`);
-  if (source === DEFAULT_SOURCE && !tennisMyLifeFiles(join(csvDir(home), 'tml')).length) {
-    log(`Its matches end with the 2026 French Open. To add later ones: ${LATER_MATCHES}`);
-  }
+  log('Keep it to yourself: the data\'s owners set the terms, and this project passes on no data.');
   return meta;
 }
 
-/** Rebuilds the database from the CSVs already synced, without downloading. */
+/** Rebuilds the database from the CSVs already synced. */
 export async function rebuild(opts: { home?: string; scope?: Scope; log?: (line: string) => void } = {}) {
   const log = opts.log ?? (line => process.stderr.write(line + '\n'));
   const home = opts.home ?? dataHome();
   const prior = priorInfo(home);
   return build(csvDir(home), dbPath(home), {
-    source: prior.source ?? csvDir(home),
+    source: prior.source ?? 'files supplied by whoever built this database',
     source_kind: prior.source_kind ?? 'directory',
     synced_at: prior.synced_at ?? new Date().toISOString(),
     tennismylife_added_at: prior.tennismylife_added_at,

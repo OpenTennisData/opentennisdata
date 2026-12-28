@@ -1,18 +1,20 @@
 # Open Tennis Data
 
-A free kit for asking AI agents about professional tennis. It has three parts:
+Ask AI agents about professional tennis and get answers from real data: every tour-level
+ATP and WTA singles match since 1968. It has three parts:
 
-1. **Data.** One ATP and WTA dataset from 1968: players, events, matches, rankings and
-   Elo ratings, with a table that measures how complete each column is.
-2. **Tools.** An MCP server with twelve read-only tools that any MCP client can call.
-3. **Skills.** Six playbooks that teach an agent how to answer tennis questions
-   without misreading the data.
+1. **The hosted server.** Free, with nothing to install: `https://mcp.opentennisdata.com/mcp`.
+2. **The tools.** Twelve read-only tools that any MCP client can call. The code is open source.
+3. **The skills.** Six playbooks that teach an agent how to answer tennis questions without
+   misreading the data.
+
+The data belongs to the people who collected it, so this project does not pass it on: there
+is no data file in this repository or in the npm package, and nothing here downloads any.
+The hosted server answers questions from it.
 
 ## Quick start
 
-**Hosted.** Point any MCP client at `https://mcp.opentennisdata.com/mcp`. There is
-nothing to install. It has all twelve tools, with tighter limits on `run_sql` than a server
-on your own machine.
+Point any MCP client at `https://mcp.opentennisdata.com/mcp`. It needs no account and no key.
 
 - **Claude Code**: `claude mcp add --transport http opentennisdata https://mcp.opentennisdata.com/mcp`
 - **Claude Desktop and claude.ai**: Settings → Connectors → Add custom connector, then
@@ -29,51 +31,6 @@ on your own machine.
   }
 }
 ```
-
-**On your own machine.** Needs Node 20 or later. Download the data and build the
-database once:
-
-```bash
-npx -y opentennisdata sync
-```
-
-`sync` downloads the source CSVs (about 470 MB unpacked) and builds
-`~/.opentennisdata/tennis.duckdb` (about 120 MB), which takes a few seconds once the
-download is done. Its matches end with the 2026 French Open: [Later matches](#later-matches)
-says how to add the rest of the season. `npx -y opentennisdata info` shows what was built and where the data
-ends. Set `OPENTENNISDATA_HOME` to keep the data somewhere else.
-
-Then connect a client. Each snippet starts the server over stdio, with all twelve tools.
-
-**Claude Code**
-
-```bash
-claude mcp add opentennisdata -- npx -y opentennisdata
-```
-
-**Claude Desktop**: add to `claude_desktop_config.json`, then restart the app:
-
-```json
-{
-  "mcpServers": {
-    "opentennisdata": {
-      "command": "npx",
-      "args": ["-y", "opentennisdata"]
-    }
-  }
-}
-```
-
-**Cursor**: the same `mcpServers` block, in `~/.cursor/mcp.json` or the project's
-`.cursor/mcp.json`.
-
-**ChatGPT** connects to remote MCP servers only, over HTTPS. To use your own copy, run
-`npx -y opentennisdata serve --http` behind HTTPS (see
-[Running a hosted server](#running-a-hosted-server)).
-
-**From a checkout**, for development: `npm install`, `npm run build` and
-`node dist/cli.js sync`, then use `node /path/to/opentennisdata/dist/cli.js` wherever
-the snippets above say `npx -y opentennisdata`.
 
 **Skills.** Each folder in [`skills/`](skills) is an Agent Skill: a `SKILL.md` plus
 reference files. For Claude Code, copy the folders into `~/.claude/skills/` or the
@@ -111,7 +68,7 @@ skill.
 | `leaders` | Ranked lists for one tour: titles, wins, win rate, winning streaks, aces, tie-breaks, holds, breaks and more, by surface, level, event, years or opponent rank, with a minimum sample for every percentage |
 | `pressure` | Tie-breaks, deciding sets, comebacks, finals and break points against what the player's own level explains, with the margin luck allows; for one player, or a tour's furthest from expectation |
 | `data_coverage` | Where the data ends, which columns are filled for which years, the schema and code tables |
-| `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row, size, memory and time limits: 500 rows and 5 seconds on the hosted server, 1,000 rows and 10 seconds on your own machine |
+| `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row, size, memory and time limits: 500 rows and 5 seconds a query on the hosted server |
 
 Every result carries `coverage_notes` when the answer rests on thin data (missing
 statistics, small samples, sparse ranking years) and the credit line for the data.
@@ -129,81 +86,91 @@ statistics, small samples, sparse ranking years) and the credit line for the dat
 
 ## The data
 
-| Table | Rows | What it holds |
+| Table | Rows on the hosted server | What it holds |
 |---|---|---|
 | `players` | 137k | Name, country, birth date, hand, height, career summary (15k have tour-level matches) |
 | `tournaments` | 19k | Editions with level, surface, draw size and a stable `event_id` across years and renames |
-| `matches` | 361k | Tour-level singles main draws since 1968: parsed score, sets, best-of, outcome (completed, retirement, walkover, default), serve and return counts where recorded |
+| `matches` | 364k | Tour-level singles main draws since 1968: parsed score, sets, best-of, outcome (completed, retirement, walkover, default), serve and return counts where recorded |
 | `player_matches` | view | Every match from each player's side |
 | `rankings` | 5.6M | Weekly ATP lists from 1973, WTA from 1984; gaps kept as gaps |
-| `elo_ratings` | 713k | Overall and surface Elo per player per match, with a calibrated pre-match forecast ([method](docs/elo.md)) |
+| `elo_ratings` | 719k | Overall and surface Elo per player per match, with a calibrated pre-match forecast ([method](docs/elo.md)) |
 | `elo_calibration` | 6 | The fitted forecast factors per tour and best-of |
 | `coverage` | 27k | The share of each column that is filled, by tour, year and level |
 
 How complete it is, measured: [coverage.md](skills/data-integrity-guardrails/references/coverage.md).
 Where it differs from official records: [known-differences.md](skills/data-integrity-guardrails/references/known-differences.md).
 
-Version 1 holds tour-level singles main draws only. `sync --scope all` adds
-Challengers, ITF and amateur-era matches, which are less tested.
+It holds tour-level singles main draws only: no doubles, Challengers or ITF events.
 
-**How current it is.** Jeff Sackmann's `tennis_atp` and `tennis_wta` repositories have
-been unreachable since about September 2026. The default source is a
-[public archive](https://github.com/Aneeshers/tennis-sackmann-archive) of them taken in
-June 2026, so the data ends at the 2026 French Open (matches dated 2026-05-25, rankings
-2026-06-08). `sync --source` accepts any URL, folder or tarball in
-the same layout.
+**Where it comes from, and how current it is.** Matches up to the 2026 French Open, players,
+and weekly rankings to 8 June 2026 are by Jeff Sackmann, from his `tennis_atp` and
+`tennis_wta` repositories, which have been unreachable since about September 2026. Later
+matches, to November 2026, are by [TennisMyLife](https://stats.tennismylife.org), whose
+author allows this project to use them. `data_coverage` always gives the current end dates.
 
-**Releases.** `node dist/cli.js release --out <dir> --previous <old manifest.json>`
-writes one Parquet file per table, the DuckDB file and a `manifest.json` with row counts,
-the build date and the upstream version. Releases are dated (`2026.12.20`). A build
-fails if keys are not unique or a match points to an unknown player or event. A release
-fails if a table lost rows, unless `--allow-shrink` is given, and always if the database
-holds TennisMyLife data, which may not be redistributed: the releases have Tennis Abstract
-data only.
+## Run your own copy
 
-The **Data refresh** workflow (`.github/workflows/refresh.yml`) syncs, builds, runs the
-full test suite against the new database and publishes a GitHub release only when
-something changed since the last one: the source files (the manifest's
-`inputs_sha256`) or the code that builds the tables. It runs by hand for now; its
-weekly schedule is written in and commented out. While the source stays frozen, a
-weekly run would find nothing new.
+Most people don't need this: the hosted server has the data and nothing to install.
+Run your own copy to change the code, or to query files of your own. You need Node 20 or
+later, and data files that you get yourself.
+
+1. **Get the files.** `sync` reads CSV files in the layout of Jeff Sackmann's repositories:
+   `atp_players.csv`, `atp_matches_2026.csv`, `atp_rankings_current.csv` and so on, and the
+   same for `wta`. If you have no copy, someone else keeps
+   [an archive from June 2026](https://github.com/Aneeshers/tennis-sackmann-archive), under
+   Sackmann's CC BY-NC-SA 4.0 license. It is not ours, and it can go away.
+   [Where to get ATP and WTA match data](https://opentennisdata.com/atp-wta-match-data)
+   compares it with other sources.
+2. **Build the database** from the folder the files are in:
+
+```bash
+npx -y opentennisdata sync --source ./my-tennis-files
+```
+
+This writes `~/.opentennisdata/tennis.duckdb`. Set `OPENTENNISDATA_HOME` to keep it somewhere
+else. `npx -y opentennisdata info` shows what was built and where the data ends. The folder
+must hold every season you want, and its matches must use the player ids in its player
+files. `--scope all` also reads Challengers, ITF and amateur-era files, which are less tested.
+
+3. **Connect a client.** This starts the server over stdio, with all twelve tools:
+
+```bash
+claude mcp add opentennisdata -- npx -y opentennisdata
+```
+
+For Claude Desktop (`claude_desktop_config.json`) or Cursor (`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "opentennisdata": {
+      "command": "npx",
+      "args": ["-y", "opentennisdata"]
+    }
+  }
+}
+```
+
+Keep the database to yourself, and keep to the terms of the people whose data is in it: see
+[DATA_LICENSE.md](DATA_LICENSE.md).
 
 ### Later matches
 
-The hosted server also has the matches from June to November 2026. They come from
-[TennisMyLife](https://stats.tennismylife.org), whose author allows this project to use
-them there. The files may not be passed on, so they are not in this repository, its
-releases or the npm package, and `sync` does not download them. For your own copy, add
-them yourself, or use files of your own.
-
-**TennisMyLife's files**
-
-1. Download `2026.csv` (ATP) and `2026_wta.csv` (WTA) from TennisMyLife's
-   [match database](https://stats.tennismylife.org/tennis-match-database) into a folder.
-   Read the usage terms on that page: personal, educational and non-commercial research
-   use only.
-2. Build with that folder:
+The archive ends with the 2026 French Open. To add later matches to your own copy, download
+`2026.csv` (ATP) and `2026_wta.csv` (WTA) from TennisMyLife's
+[match database](https://stats.tennismylife.org/tennis-match-database) into a folder. Read
+the usage terms on that page: personal, educational and non-commercial research use only.
+Then build with both folders:
 
 ```bash
-npx -y opentennisdata sync --tennismylife ./tennismylife
+npx -y opentennisdata sync --source ./my-tennis-files --tennismylife ./tennismylife
 ```
 
-This adds the events that start after the archive ends (about 2,700 matches) and serve
-statistics the archive lacks for early 2026. It never changes a value the archive has. The
-`source` and `stats_source` columns say which rows are TennisMyLife's, and the tools'
-results then credit it too. Weekly rankings still end on 2026-06-08.
-
-Later syncs keep the files. Give the folder again to replace them with newer ones, or
-`--no-tennismylife` to leave them out. Do not pass on the files, or a database built with
-them.
-
-**Files of your own**
-
-`sync --source <folder>` builds from any folder, URL or tarball in the layout of Jeff
-Sackmann's repositories: `atp_players.csv`, `atp_matches_2026.csv`,
-`atp_rankings_current.csv`, and the same for `wta`. It is used instead of the default
-source, so it must hold every season you want, and its matches must use the player ids in
-its player files.
+This adds the events that start after your other files end, and serve statistics they lack for
+early 2026. It never changes a value they have. The `source` and `stats_source` columns say
+which rows are TennisMyLife's, and the tools' results then credit it too. Later syncs keep
+the files; `--no-tennismylife` leaves them out. Do not pass on the files, or a database
+built with them.
 
 ## Running a hosted server
 
@@ -237,23 +204,16 @@ changes while the database is open.
 The hosted server at `mcp.opentennisdata.com` runs with these defaults and the settings
 for half a processor and 1 GB of memory behind a load balancer.
 
-The [`Dockerfile`](Dockerfile) builds an image with the database baked in, serving on
-port 8080 as a non-root user, with a health check:
+The [`Dockerfile`](Dockerfile) builds an image with your database baked in, serving on
+port 8080 as a non-root user, with a health check. Give it the folder that holds
+`tennis.duckdb`:
 
 ```bash
-docker build -t opentennisdata .
+docker build -t opentennisdata --build-context data="$HOME/.opentennisdata" .
 ```
 
-That downloads the source and builds the database inside the image. To use a database
-you already built, point the `data` stage at a folder holding `tennis.duckdb` (such as
-the output of `release --out release`):
-
-```bash
-docker build -t opentennisdata --build-context data=./release .
-```
-
-The image holds CC BY-NC-SA data, so whoever runs it keeps the credit and the license,
-and may not run it commercially.
+The image then holds the data: keep it private, never push it to a public registry, and
+do not run it commercially.
 
 ## The question set
 
@@ -400,8 +360,10 @@ answers of every run. In the run above, every grader verdict was unanimous but o
 set-up, the tools, skills and data, the eval scores, the credit and the license, with
 the sponsor line in the footer. It has light and dark themes and a theme switch. It
 makes no third-party requests (IBM Plex Sans and IBM Plex Mono are self-hosted, SIL
-OFL 1.1). It is live at https://opentennisdata.com, and its set-up snippets use the npm package
-and the hosted server. [`llms.txt`](site/llms.txt) sums the project up for AI agents.
+OFL 1.1). It is live at https://opentennisdata.com, and its set-up snippets use
+the hosted server. [`llms.txt`](site/llms.txt) sums the project up for AI agents.
+[Where to get ATP and WTA match data](https://opentennisdata.com/atp-wta-match-data) lists the
+sources that are still online. None of them is ours.
 
 ## Development
 
@@ -409,8 +371,9 @@ and the hosted server. [`llms.txt`](site/llms.txt) sums the project up for AI ag
 npm test
 ```
 
-The tests build the code, run unit tests, then check the tools against known
-records: Federer 1251–275 with 103 titles, Djokovic–Nadal 31–29, Serena Williams 73
+From a checkout: `npm install`, `npm run build`, then `node dist/cli.js` wherever this page
+says `npx -y opentennisdata`. The tests build the code, run unit tests, then check the tools
+against known records: Federer 1251–275 with 103 titles, Djokovic–Nadal 31–29, Serena Williams 73
 titles, events linked across renames, `run_sql` refusing writes, files and URLs. They
 also check that forecasts are calibrated, and that the pressure yardstick is fair: across
 a whole tour the results centre on zero. The data tests are skipped when no database
@@ -419,7 +382,8 @@ CI runs it again in a container with 1 GB of memory.
 
 ```
 src/
-  build.ts     CSV → DuckDB pipeline, integrity checks, release export
+  sync.ts      reads the data files you give it
+  build.ts     CSV → DuckDB pipeline, integrity checks
   events.ts    links tournament editions into events across years and renames
   elo.ts       Elo ratings and forecast calibration
   tennis.ts    queries behind the tools
@@ -432,7 +396,8 @@ src/
 skills/        the six Agent Skills
 test/          node:test suites
 eval/          the question set and its runner
-scripts/       load-check.mjs: a running server under run_sql load
+scripts/       load-check.mjs: a running server under run_sql load; plugin.mjs: refreshes plugin/
+plugin/        the package for the Claude and ChatGPT directories
 site/          the landing page
 ```
 
@@ -441,13 +406,10 @@ site/          the landing page
 **Data:** [Jeff Sackmann](https://github.com/JeffSackmann) /
 [Tennis Abstract](https://www.tennisabstract.com/), from his `tennis_atp` and
 `tennis_wta` repositories, licensed
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The data files
-and the derived tables keep that license: credit required, non-commercial use only,
-share alike.
-
-On the hosted server, matches after June 2026 by
-[TennisMyLife](https://stats.tennismylife.org), used with permission. They are not in this
-repository or its releases. See [DATA_LICENSE.md](DATA_LICENSE.md).
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): credit required,
+non-commercial use only, share alike. Matches after June 2026 by
+[TennisMyLife](https://stats.tennismylife.org), used on the hosted server with permission.
+Neither is part of this repository or the npm package. See [DATA_LICENSE.md](DATA_LICENSE.md).
 
 **Code, skills and docs:** [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE).
 The Apache license does not cover the data. The figures the guardrails skill quotes

@@ -1,15 +1,16 @@
 // The TennisMyLife import, on two small made-up sources: every name, id and
 // score here is invented. What must hold: the base is never changed, only
 // later events are added, players are matched on who they are and not on the
-// id alone, a database built with it cannot be released, and nothing is
-// downloaded from TennisMyLife: the user supplies the files.
+// id alone, and nothing is downloaded, from TennisMyLife or anyone else: the
+// user supplies the files.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DuckDBInstance } from '@duckdb/node-api';
-import { build, exportRelease } from '../dist/build.js';
+import { build } from '../dist/build.js';
 import { ATTRIBUTION, ATTRIBUTION_WITH_TML, creditLine } from '../dist/notes.js';
 import { sync } from '../dist/sync.js';
 
@@ -187,14 +188,6 @@ test('the database says whose data it holds, and the credit follows', async () =
   assert.notEqual(a.inputs_sha256, b.inputs_sha256);
 });
 
-test('a database with TennisMyLife data cannot be released, even by force', async () => {
-  const out = join(dir, 'release');
-  await assert.rejects(exportRelease(paths.with, out, { allowShrink: true }), /may not be redistributed/);
-  assert.equal(existsSync(out), false, 'nothing written');
-  await exportRelease(paths.without, out);
-  assert.ok(existsSync(join(out, 'matches.parquet')));
-});
-
 test('sync downloads nothing from TennisMyLife: it takes the folder it is given, and keeps it', async () => {
   const home = join(dir, 'home'), folder = join(dir, 'downloads');
   mkdirSync(folder);
@@ -236,10 +229,33 @@ test('a wrong folder or file stops the sync before anything changes', async () =
   assert.equal(existsSync(join(home, 'csv/tml/2026_wta.csv')), true);
 });
 
-test('the package has no address to download TennisMyLife files from', () => {
+test('sync downloads no data at all: without files, or with an address, it says what to do', async () => {
+  const home = join(dir, 'home3'), real = globalThis.fetch;
+  const run = opts => sync({ home, log: () => {}, ...opts });
+  globalThis.fetch = url => { throw new Error(`unexpected request: ${url}`); };
+  try {
+    await assert.rejects(run({}), /needs your data files.*passes on no data.*mcp\.opentennisdata\.com/s);
+    await assert.rejects(run({ source: 'https://example.com/tennis.tar.gz' }), /downloads no data/);
+    assert.equal(existsSync(home), false, 'nothing written');
+    await run({ source: join(dir, 'base') });
+    const first = await meta(join(home, 'tennis.duckdb'));
+    assert.ok(!first.source.includes(dir), 'the database does not say where on the disk the files were');
+    const packed = join(dir, 'base.tar.gz');
+    execFileSync('tar', ['-czf', packed, '-C', dir, 'base']);
+    await run({ source: packed });
+    assert.equal((await meta(join(home, 'tennis.duckdb'))).inputs_sha256, first.inputs_sha256, 'a .tar.gz gives the same as the folder');
+    await run({ source: join(dir, 'base'), origin: 'My own notes' });
+    await run({});
+    const again = await meta(join(home, 'tennis.duckdb'));
+    assert.deepEqual([again.source, again.inputs_sha256], ['My own notes', first.inputs_sha256], 'without --source, the last files again');
+  } finally { globalThis.fetch = real; }
+});
+
+test('the package has no address to download data from', () => {
   const src = new URL('../src/', import.meta.url);
   for (const f of readdirSync(src)) {
-    assert.doesNotMatch(readFileSync(new URL(f, src), 'utf8'), /tennismylife\.org\/(data|api)/i, f);
+    const code = readFileSync(new URL(f, src), 'utf8');
+    assert.doesNotMatch(code, /tennismylife\.org\/(data|api)|sackmann-archive|raw\.githubusercontent|releases\/download/i, f);
+    assert.doesNotMatch(code, /\bfetch\(|https?\.(get|request)\(/, f);
   }
-  assert.doesNotMatch(readFileSync(new URL('tennismylife.ts', src), 'utf8'), /\bfetch\(|node:https?/);
 });

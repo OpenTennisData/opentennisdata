@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open Tennis Data: ATP and WTA match data for AI agents</title>
-<meta name="description" content="Every tour-level ATP and WTA singles match since 1968, as tools for AI agents. An open dataset, an MCP server with twelve read-only tools, and six skills.">
+<meta name="description" content="Every tour-level ATP and WTA singles match since 1968, as tools for AI agents. A free MCP server with twelve read-only tools, and six skills.">
 <link rel="canonical" href="https://opentennisdata.com/">
 <link rel="describedby" type="text/plain" href="https://opentennisdata.com/llms.txt">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Open Tennis Data">
 <meta property="og:url" content="https://opentennisdata.com/">
 <meta property="og:title" content="Open Tennis Data: ATP and WTA match data for AI agents">
-<meta property="og:description" content="Every tour-level ATP and WTA singles match since 1968, as tools for AI agents. An open dataset, an MCP server with twelve read-only tools, and six skills.">
+<meta property="og:description" content="Every tour-level ATP and WTA singles match since 1968, as tools for AI agents. A free MCP server with twelve read-only tools, and six skills.">
 <meta property="og:image" content="https://opentennisdata.com/link-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,7 +19,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23FFC000'/%3E%3Cpath d='M7 6.5c4.5 4 4.5 15 0 19M25 6.5c-4.5 4-4.5 15 0 19' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="512x512" href="https://opentennisdata.com/icon.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23FFC000'/%3E%3Cpath d='M7 6.5c4.5 4 4.5 15 0 19M25 6.5c-4.5 4-4.5 15 0 19' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/IBMPlexSans-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/IBMPlexSans-SemiBold-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/IBMPlexMono-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
@@ -152,8 +153,7 @@ section{padding:clamp(64px,9vw,112px) 0 0}
 .tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--fg)}
 @media(max-width:420px){.tabs{justify-content:space-between;gap:4px 8px}.tab{font-size:12px}}
 @media(max-width:340px){.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;border-bottom:0}.tab{text-align:left;border-bottom:1px solid var(--line)}.tab[aria-selected=true]{box-shadow:inset 0 -1px var(--fg)}}
-.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:24px}
-@media(max-width:900px){.panels{grid-template-columns:minmax(0,1fr)}}
+.panel{margin-top:24px}
 .panel[hidden]{display:none}
 .code{border:1px solid var(--line);border-radius:2px;background:var(--bg)}
 .code header{height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 6px 0 16px;border-bottom:1px solid var(--line)}
@@ -206,109 +206,39 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
 footer a{color:var(--fg2)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
-<!-- For Google Dataset Search. It describes the public download (Tennis Abstract data only), so its counts are lower than the hosted server's. -->
+<!-- For search engines. It describes the server: the data is not offered as a download. -->
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
- "@type": "Dataset",
- "name": "Open Tennis Data: ATP and WTA singles matches, rankings and Elo ratings since 1968",
+ "@type": "SoftwareApplication",
+ "name": "Open Tennis Data",
  "alternateName": "OpenTennisData",
- "description": "Tour-level ATP and WTA singles main draws from the start of the Open era to the 2026 French Open: 361,567 matches with scores, rounds and surfaces, and serve and return statistics where the tours recorded them (ATP from 1991, WTA from 2003). Also weekly rankings (ATP from 1973, WTA from 1984), 137,483 players, overall and surface Elo ratings going into the matches, and a coverage table that says what is missing. One DuckDB database, or one Parquet file per table. Match, player and ranking data by Jeff Sackmann / Tennis Abstract, for non-commercial use with credit.",
+ "description": "A free MCP server that lets AI apps such as Claude and ChatGPT answer questions about ATP and WTA tour-level singles since 1968: results, head to heads, draws, rankings, serve and return statistics and Elo ratings.",
  "url": "https://opentennisdata.com/",
  "sameAs": "https://github.com/OpenTennisData/opentennisdata",
- "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+ "image": "https://opentennisdata.com/icon.png",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any",
  "isAccessibleForFree": true,
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ },
+ "license": "https://www.apache.org/licenses/LICENSE-2.0",
  "creator": {
   "@type": "Organization",
   "name": "Open Tennis Data",
   "url": "https://opentennisdata.com/"
  },
- "creditText": "Data by Jeff Sackmann / Tennis Abstract, CC BY-NC-SA 4.0",
- "isBasedOn": {
-  "@type": "Dataset",
-  "name": "tennis_atp and tennis_wta",
-  "description": "ATP and WTA match results, match statistics, players and rankings, collected by Jeff Sackmann of Tennis Abstract.",
-  "creator": {
-   "@type": "Person",
-   "name": "Jeff Sackmann",
-   "url": "https://www.tennisabstract.com/"
-  },
-  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
- },
- "version": "2026.12.22",
- "datePublished": "2026-12-22",
- "temporalCoverage": "1967-12-25/2026-06-08",
- "keywords": [
-  "tennis",
-  "ATP",
-  "WTA",
-  "Grand Slam",
-  "match results",
-  "match statistics",
-  "rankings",
-  "Elo ratings",
-  "head-to-head"
- ],
- "variableMeasured": [
-  "match result and score",
-  "round, surface and tournament level",
-  "aces and double faults",
-  "serve points won",
-  "break points saved and faced",
-  "match duration in minutes",
-  "weekly ranking and ranking points",
-  "overall and surface Elo rating"
- ],
- "distribution": [
-  {
-   "@type": "DataDownload",
-   "name": "All tables, DuckDB database",
-   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/tennis.duckdb",
-   "encodingFormat": "application/octet-stream",
-   "contentSize": "117 MB"
-  },
-  {
-   "@type": "DataDownload",
-   "name": "Matches",
-   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/matches.parquet",
-   "encodingFormat": "application/vnd.apache.parquet",
-   "contentSize": "12.4 MB"
-  },
-  {
-   "@type": "DataDownload",
-   "name": "Players",
-   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/players.parquet",
-   "encodingFormat": "application/vnd.apache.parquet",
-   "contentSize": "3.3 MB"
-  },
-  {
-   "@type": "DataDownload",
-   "name": "Tournaments",
-   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/tournaments.parquet",
-   "encodingFormat": "application/vnd.apache.parquet",
-   "contentSize": "0.5 MB"
-  },
-  {
-   "@type": "DataDownload",
-   "name": "Weekly rankings",
-   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/rankings.parquet",
-   "encodingFormat": "application/vnd.apache.parquet",
-   "contentSize": "11 MB"
-  },
-  {
-   "@type": "DataDownload",
-   "name": "Elo ratings",
-   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/elo_ratings.parquet",
-   "encodingFormat": "application/vnd.apache.parquet",
-   "contentSize": "18.9 MB"
-  },
-  {
-   "@type": "DataDownload",
-   "name": "Coverage",
-   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/coverage.parquet",
-   "encodingFormat": "application/vnd.apache.parquet",
-   "contentSize": "0.1 MB"
-  }
+ "creditText": "Data from Tennis Abstract and TennisMyLife",
+ "featureList": [
+  "Head to heads by surface and level",
+  "Player careers, titles and ranking peaks",
+  "Tournament draws since 1968",
+  "Rankings on any date",
+  "Elo ratings and win chances",
+  "Ranked lists such as most titles and longest winning streaks"
  ]
 }
 </script>
@@ -340,7 +270,7 @@ footer a{color:var(--fg2)}
       <div class="hero-copy">
         <div class="tags"><span class="tag ink">MCP</span><span class="tag">Open source</span><span class="tag">ATP + WTA</span></div>
         <h1>Every tour-level ATP and WTA match since 1968, as tools for AI agents.</h1>
-        <p class="lede">An open dataset for both tours, an MCP server with twelve read-only tools, and six skills that stop agents misreading tennis data. Works in Claude, ChatGPT, Cursor and any other MCP client.</p>
+        <p class="lede">One database for both tours, a free MCP server with twelve read-only tools, and six skills that stop agents misreading tennis data. Works in Claude, ChatGPT, Cursor and any other MCP client.</p>
         <div>
           <span class="lbl">// endpoint</span>
           <div class="endpoint" style="margin-top:8px">
@@ -389,7 +319,7 @@ footer a{color:var(--fg2)}
         <span class="lbl">// connect</span>
         <div class="intro">
           <h2 id="connect-h">Connect your client</h2>
-          <p class="muted">Use the hosted server, with nothing to install, or run it on your own machine, with more room for your own queries. Running locally downloads the data once: about 470 MB, unpacked into a 120 MB DuckDB database. A local copy ends with the 2026 French Open; the <a href="https://github.com/OpenTennisData/opentennisdata#later-matches">README</a> says how to add later matches yourself.</p>
+          <p class="muted">Add the hosted server to your AI app. It is free, with nothing to install, no account and no key. The code is open source: to run your own copy with your own data files, see the <a href="https://github.com/OpenTennisData/opentennisdata#run-your-own-copy">README</a>.</p>
         </div>
       </div>
       <div class="body">
@@ -423,7 +353,7 @@ footer a{color:var(--fg2)}
         <span class="lbl">// data</span>
         <div class="intro">
           <h2 id="data-h">One database for both tours</h2>
-          <p class="muted">Tour-level singles main draws from the start of the Open era. Query it through the tools, or build your own copy with one command. The <a href="https://github.com/OpenTennisData/opentennisdata/releases">dated releases</a> have Parquet files and a DuckDB database with the matches up to the 2026 French Open. The counts here are the hosted server’s, with the later matches.</p>
+          <p class="muted">Tour-level singles main draws from the start of the Open era. Ask it through the tools. We don’t offer it as a download, because the data belongs to the people who collected it.</p>
         </div>
       </div>
       <div class="body">
@@ -433,7 +363,7 @@ footer a{color:var(--fg2)}
             <tbody id="tables"></tbody>
           </table>
         </div>
-        <p class="note">Matches up to the 2026 French Open come from Jeff Sackmann's <code>tennis_atp</code> and <code>tennis_wta</code> repositories. They have been offline since September 2026, so we use an archive from June 2026. Later matches, to November 2026, come from <a href="https://stats.tennismylife.org">TennisMyLife</a>, with permission. Weekly rankings end on 8 June 2026.</p>
+        <p class="note">Matches up to the 2026 French Open come from Jeff Sackmann's <code>tennis_atp</code> and <code>tennis_wta</code> repositories. They have been offline since September 2026, so we use an archive from June 2026. Later matches, to November 2026, come from <a href="https://stats.tennismylife.org">TennisMyLife</a>, with permission. Weekly rankings end on 8 June 2026. For files to work with yourself, see <a href="atp-wta-match-data">where to get ATP and WTA match data</a>.</p>
       </div>
     </div>
   </section>
@@ -484,7 +414,7 @@ footer a{color:var(--fg2)}
 
 <footer>
   <div class="wrap">
-    <span><a href="help">Help</a> · <a href="privacy">Privacy</a> · <a href="terms">Terms</a></span>
+    <span><a href="atp-wta-match-data">Match data guide</a> · <a href="help">Help</a> · <a href="privacy">Privacy</a> · <a href="terms">Terms</a></span>
     <span>Supported by <a href="https://smashpoint.pro">Smashpoint.pro</a> · <a href="https://github.com/OpenTennisData/opentennisdata">Source on GitHub</a></span>
   </div>
 </footer>
@@ -493,23 +423,22 @@ footer a{color:var(--fg2)}
 {
 const EP = 'https://mcp.opentennisdata.com/mcp';
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-const local = '{\n  "mcpServers": {\n    "opentennisdata": {\n      "command": "npx",\n      "args": ["-y", "opentennisdata"]\n    }\n  }\n}';
 
 const h2h = [['Hard',7,3,'--hard'],['Clay',3,2,'--clay'],['Grass',0,2,'--grass']];
 document.getElementById('h2h').innerHTML = h2h.map(([s,w,l,c]) =>
   `<div class="row"><span>${s}</span><div class="track" aria-hidden="true"><i style="width:${w/10*100}%;background:var(${c})"></i><i class="l" style="width:${l/10*100}%;background:var(${c})"></i></div><span class="v">${w}–${l}</span></div>`).join('');
 
 const clients = [
-  {id:'code', name:'claude code', hosted:{t:'bash', c:`claude mcp add --transport http \\\n  opentennisdata ${EP}`}, local:{t:'bash', c:'npx -y opentennisdata sync\nclaude mcp add opentennisdata -- npx -y opentennisdata'}},
-  {id:'desktop', name:'claude desktop', hosted:{t:'connector url', c:EP, p:'Settings → Connectors → Add custom connector, then paste:'}, local:{t:'claude_desktop_config.json', c:local, p:'Run npx -y opentennisdata sync once, add this, then restart the app:'}},
-  {id:'cursor', name:'cursor', hosted:{t:'~/.cursor/mcp.json', c:`{\n  "mcpServers": {\n    "opentennisdata": {\n      "url": "${EP}"\n    }\n  }\n}`}, local:{t:'~/.cursor/mcp.json', c:local}},
-  {id:'chatgpt', name:'chatgpt', hosted:{t:'connector url', c:EP, p:'ChatGPT connects to remote servers only. Add a custom connector with:'}, local:{t:'bash', c:'npx -y opentennisdata serve --http', p:'To use your own copy, serve it behind HTTPS and give ChatGPT that address:'}},
+  {id:'code', name:'claude code', hosted:{t:'bash', c:`claude mcp add --transport http \\\n  opentennisdata ${EP}`}},
+  {id:'desktop', name:'claude desktop', hosted:{t:'connector url', c:EP, p:'Settings → Connectors → Add custom connector, then paste:'}},
+  {id:'cursor', name:'cursor', hosted:{t:'~/.cursor/mcp.json', c:`{\n  "mcpServers": {\n    "opentennisdata": {\n      "url": "${EP}"\n    }\n  }\n}`}},
+  {id:'chatgpt', name:'chatgpt', hosted:{t:'connector url', c:EP, p:'Add a custom connector with this address:'}},
 ];
-const card = (label,o) => `<div class="code"><header><span>${label} · ${o.t}</span><button class="cp" type="button" data-copy="${esc(o.c).replace(/"/g,'&quot;')}">Copy</button></header>${o.p?`<p>${esc(o.p)}</p>`:''}<pre><code>${esc(o.c)}</code></pre></div>`;
+const card = o => `<div class="code"><header><span>${o.t}</span><button class="cp" type="button" data-copy="${esc(o.c).replace(/"/g,'&quot;')}">Copy</button></header>${o.p?`<p>${esc(o.p)}</p>`:''}<pre><code>${esc(o.c)}</code></pre></div>`;
 document.getElementById('tabs').innerHTML = clients.map((c,i) =>
   `<button class="tab" role="tab" id="tab-${c.id}" aria-controls="panel-${c.id}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${c.name}</button>`).join('');
 document.getElementById('panels').innerHTML = clients.map((c,i) =>
-  `<div class="panel panels" role="tabpanel" id="panel-${c.id}" aria-labelledby="tab-${c.id}" ${i?'hidden':''}>${card('hosted',c.hosted)}${card('on your machine',c.local)}</div>`).join('');
+  `<div class="panel" role="tabpanel" id="panel-${c.id}" aria-labelledby="tab-${c.id}" ${i?'hidden':''}>${card(c.hosted)}</div>`).join('');
 
 const tools = [
   ['search_players','Finds a player and their id. ATP and WTA ids overlap, so each id carries its tour.'],

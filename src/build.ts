@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 import { DuckDBConnection, DuckDBInstance } from '@duckdb/node-api';
@@ -6,8 +6,7 @@ import { ELO_PARAMS, buildElo, calibrateElo } from './elo.js';
 import { type Edition, linkEvents } from './events.js';
 import { type Imported, TENNISMYLIFE, TENNISMYLIFE_PAGE, importTennisMyLife, ranksFromLists, tennisMyLifeFiles } from './tennismylife.js';
 
-// The pipeline: source CSVs -> one DuckDB file (and, with `exportRelease`,
-// one Parquet file per table plus a manifest).
+// The pipeline: source CSVs -> one DuckDB file.
 //
 // The CSVs follow Jeff Sackmann's tennis_atp / tennis_wta layout:
 //   {tour}_players.csv
@@ -32,7 +31,7 @@ import { type Imported, TENNISMYLIFE, TENNISMYLIFE_PAGE, importTennisMyLife, ran
 
 export const SCHEMA_VERSION = 1;
 export type Scope = 'tour' | 'all';
-export const RELEASE_TABLES = ['players', 'tournaments', 'matches', 'rankings', 'elo_ratings', 'elo_calibration', 'coverage'] as const;
+const TABLES = ['players', 'tournaments', 'matches', 'rankings', 'elo_ratings', 'elo_calibration', 'coverage'] as const;
 
 const TOURS = ['atp', 'wta'] as const;
 type Tour = typeof TOURS[number];
@@ -609,7 +608,7 @@ const COVERAGE_SQL = `
   FROM (SELECT * FROM matches_long UNION ALL BY NAME SELECT * FROM players_long UNION ALL BY NAME SELECT * FROM rankings_long)
   ORDER BY table_name, tour, year, category, level, column_name`;
 
-// ── Manifest and release ────────────────────────────────────────────────────
+// ── Manifest ────────────────────────────────────────────────────
 
 async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope, tml: Imported | null): Promise<Record<string, string>> {
   const q = async (sql: string) => (await c.runAndReadAll(sql)).getRowObjectsJson();
@@ -617,7 +616,7 @@ async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope, tm
     SELECT tour, count(*) AS matches, min(tourney_date)::VARCHAR AS first, max(tourney_date)::VARCHAR AS last
     FROM matches GROUP BY tour ORDER BY tour`);
   const lastRanking = await q(`SELECT tour, max(ranking_date)::VARCHAR AS d FROM rankings GROUP BY tour`);
-  const counts = await q(RELEASE_TABLES.map(t => `SELECT '${t}' AS t, count(*) AS n FROM ${t}`).join(' UNION ALL '));
+  const counts = await q(TABLES.map(t => `SELECT '${t}' AS t, count(*) AS n FROM ${t}`).join(' UNION ALL '));
   const now = new Date();
   const meta: Record<string, string> = {
     version: `${now.getUTCFullYear()}.${String(now.getUTCMonth() + 1).padStart(2, '0')}.${String(now.getUTCDate()).padStart(2, '0')}`,
@@ -647,60 +646,4 @@ async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope, tm
     meta['attribution'] = `${meta['attribution']!.replace(/ The derived tables.*$/, '')} Later matches, and serve statistics it lacks, by TennisMyLife (${TENNISMYLIFE}).`;
   }
   return meta;
-}
-
-/**
- * A release: one Parquet file per table, the DuckDB file, and manifest.json
- * (version, row counts, build date, source, scope). Written to `outDir`.
- */
-// Writes a release: one Parquet file per table, the DuckDB file and
-// manifest.json. With the previous release's manifest, refuses to write one
-// in which a table lost rows, unless allowShrink says the drop is known.
-export async function exportRelease(dbFile: string, outDir: string,
-  opts: { previousManifest?: string; allowShrink?: boolean } = {}, log = (_: string) => {}) {
-  const db = await DuckDBInstance.create(dbFile, { access_mode: 'READ_ONLY' });
-  const c = await db.connect();
-  try {
-    // A release is made to be shared, and TennisMyLife's terms do not allow
-    // passing its data on. There is no flag to get round this.
-    const theirs = await c.runAndReadAll(`SELECT 1 FROM dataset_info WHERE key = 'tennismylife'`);
-    if (theirs.currentRowCount) {
-      throw new Error('This database holds TennisMyLife data, which may not be redistributed. '
-        + 'Build one without it first: opentennisdata sync --no-tennismylife');
-    }
-    if (opts.previousManifest) {
-      const before = JSON.parse(readFileSync(opts.previousManifest, 'utf8')) as { row_counts?: Record<string, number>; version?: string };
-      const now = JSON.parse(String((await c.runAndReadAll(`SELECT value FROM dataset_info WHERE key = 'row_counts'`)).getRows()[0]?.[0] ?? '{}')) as Record<string, number>;
-      const drops = Object.entries(before.row_counts ?? {})
-        .filter(([t, n]) => (now[t] ?? 0) < n)
-        .map(([t, n]) => `${t}: ${n} -> ${now[t] ?? 0}`);
-      if (drops.length && !opts.allowShrink) {
-        throw new Error(`Row counts dropped since ${before.version ?? 'the previous release'}:\n  ${drops.join('\n  ')}\n`
-          + 'Find out why; pass --allow-shrink once the drop is explained.');
-      }
-      for (const d of drops) log(`  allowed drop: ${d}`);
-    }
-    mkdirSync(outDir, { recursive: true });
-    for (const t of RELEASE_TABLES) {
-      const file = join(outDir, `${t}.parquet`);
-      const exclude = t === 'players' ? ' EXCLUDE (search_name)' : '';
-      await c.run(`COPY (SELECT *${exclude} FROM ${t}) TO ${sqlStr(file)} (FORMAT parquet, COMPRESSION zstd)`);
-      log(`  ${t}.parquet`);
-    }
-    const meta = Object.fromEntries((await c.runAndReadAll('SELECT key, value FROM dataset_info ORDER BY key'))
-      .getRowObjectsJson().map(r => [String(r['key']), String(r['value'])]));
-    const manifest = {
-      ...meta,
-      elo: JSON.parse(meta['elo'] ?? '{}'),
-      row_counts: JSON.parse(meta['row_counts'] ?? '{}'),
-      files: [...RELEASE_TABLES.map(t => `${t}.parquet`), 'tennis.duckdb'],
-    };
-    writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-    log('  manifest.json');
-  } finally {
-    c.closeSync();
-    db.closeSync();
-  }
-  copyFileSync(dbFile, join(outDir, 'tennis.duckdb'));
-  log('  tennis.duckdb');
 }

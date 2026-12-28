@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where to get ATP and WTA match data | OpenTennisData</title>
+<meta name="description" content="Jeff Sackmann’s tennis_atp and tennis_wta are offline. Where to download ATP and WTA match data now, how far each source goes, and what you may do with it.">
+<link rel="canonical" href="https://opentennisdata.com/atp-wta-match-data">
+<link rel="describedby" type="text/plain" href="https://opentennisdata.com/llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Open Tennis Data">
+<meta property="og:url" content="https://opentennisdata.com/atp-wta-match-data">
+<meta property="og:title" content="Where to get ATP and WTA match data | OpenTennisData">
+<meta property="og:description" content="Jeff Sackmann’s tennis_atp and tennis_wta are offline. Where to download ATP and WTA match data now, how far each source goes, and what you may do with it.">
+<meta property="og:image" content="https://opentennisdata.com/link-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A yellow tennis ball on a blue court beside the words: Every tour-level ATP and WTA match since 1968, as tools for your AI agent">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<link rel="icon" type="image/png" sizes="512x512" href="https://opentennisdata.com/icon.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23FFC000'/%3E%3Cpath d='M7 6.5c4.5 4 4.5 15 0 19M25 6.5c-4.5 4-4.5 15 0 19' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E">
+<script>try{const t=localStorage.getItem('otd-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="OpenTennisData home">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#FFC000" stroke="var(--bg)" stroke-width="2"/><path d="M7 6.5c4.5 4 4.5 15 0 19M25 6.5c-4.5 4-4.5 15 0 19" fill="none" stroke="var(--bg)" stroke-width="2"/></svg>
+      OpenTennisData
+    </a>
+    <nav class="nav" aria-label="Site">
+      <a href="help">Help</a>
+      <a class="wide" href="https://github.com/OpenTennisData/opentennisdata">GitHub ↗</a>
+      <button class="icon" id="theme" type="button" aria-label="Switch theme">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap page">
+<nav class="toc" aria-label="On this page">
+<ul>
+<li><a href="#what-happened">What happened to tennis_atp and tennis_wta</a></li>
+<li><a href="#sources">Where to get the data now</a></li>
+<li><a href="#ask">Or ask, and skip the files</a></li>
+<li><a href="#which-one">Which one to use</a></li>
+<li><a href="#download">Read the original files in Python</a></li>
+<li><a href="#before-you-count">Before you count anything</a></li>
+<li><a href="#credit">Give credit</a></li>
+</ul>
+</nav>
+<main class="text">
+<h1>Where to get ATP and WTA match data</h1>
+<p class="lede">Jeff Sackmann’s tennis_atp and tennis_wta, the files behind many tennis projects, are offline. Here is where match data can still be found, how far each source goes and what you may do with it.</p>
+<p class="date">Last checked: 28 December 2026</p>
+
+<h2 id="what-happened">What happened to tennis_atp and tennis_wta</h2>
+<p>For years, many tennis projects started from two GitHub repositories by Jeff Sackmann of <a href="https://www.tennisabstract.com/">Tennis Abstract</a>: <code>tennis_atp</code> and <code>tennis_wta</code>. Since about September 2026 both addresses return “404 not found”, and so does any script that downloads files from them. They were still offline on 28 December 2026.</p>
+<p>We don’t know why, or whether they will come back. His <a href="https://github.com/JeffSackmann/tennis_MatchChartingProject">Match Charting Project</a> is still online and still updated.</p>
+
+<h2 id="sources">Where to get the data now</h2>
+<p>We looked at each of these on 28 December 2026. All three are free to download, and none of them allows commercial use without asking first. None of them is ours.</p>
+<table>
+<thead><tr><th scope="col">Source</th><th scope="col">What it has</th><th scope="col">Ends</th><th scope="col">Terms</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/Aneeshers/tennis-sackmann-archive">Archive of Sackmann’s files</a></td><td data-l="Has:">The original ATP and WTA CSV files: matches, players and weekly rankings, plus Grand Slam point-by-point files for 2011 to 2024</td><td data-l="Ends:">June 2026</td><td data-l="Terms:">CC BY-NC-SA 4.0</td></tr>
+<tr><td><a href="https://stats.tennismylife.org/tennis-match-database">TennisMyLife</a></td><td data-l="Has:">CSV files much like Sackmann’s: ATP since 1968, WTA since 1990, ATP Challengers and qualifying. We found no weekly ranking files</td><td data-l="Ends:">Current season, updated often</td><td data-l="Terms:">Personal, educational and non-commercial research use. You may not pass on the CSV files</td></tr>
+<tr><td><a href="https://github.com/JeffSackmann/tennis_MatchChartingProject">Match Charting Project</a></td><td data-l="Has:">Shot-by-shot records of more than 5,000 matches, charted by volunteers. A selection, not full seasons</td><td data-l="Ends:">Still updated</td><td data-l="Terms:">CC BY-NC-SA 4.0</td></tr>
+</tbody>
+</table>
+
+<h2 id="ask">Or ask, and skip the files</h2>
+<p>If you want answers rather than files, connect an AI app such as Claude, ChatGPT or Cursor to our free server and ask in plain language. It holds tour-level singles of both tours from 1968 to November 2026, with rankings and Elo ratings, and it needs no account:</p><div class="code"><header><span>connector url</span><button class="cp" type="button" data-copy="https://mcp.opentennisdata.com/mcp">Copy</button></header><pre tabindex="0"><code>https://mcp.opentennisdata.com/mcp</code></pre></div><p><a href="help#connect">Help</a> has the steps for each app. We don’t offer the data as a download, because it belongs to the people who collected it.</p>
+
+<h2 id="which-one">Which one to use</h2>
+<ul>
+<li><strong>You have code that reads Sackmann’s CSV files:</strong> use the archive. It has the same files, with the same names and columns, in the folders <code>atp</code> and <code>wta</code>.</li>
+<li><strong>You need matches after the 2026 French Open:</strong> use TennisMyLife. Its men’s files use the ATP’s own player ids, not Sackmann’s, so do not join the two by id.</li>
+<li><strong>You study shots and rallies:</strong> use the Match Charting Project.</li>
+<li><strong>You are building something commercial:</strong> ask the people who made the data first.</li>
+</ul>
+
+<h2 id="download">Read the original files in Python</h2>
+<p>Change the start of the address and most old scripts work again. Someone else keeps this archive, so save the files you need in case it goes away too.</p><div class="code"><header><span>python</span><button class="cp" type="button" data-copy="import pandas as pd
+
+base = &quot;https://raw.githubusercontent.com/Aneeshers/tennis-sackmann-archive/main&quot;
+matches = pd.read_csv(f&quot;{base}/atp/atp_matches_2026.csv&quot;)">Copy</button></header><pre tabindex="0"><code>import pandas as pd
+
+base = &quot;https://raw.githubusercontent.com/Aneeshers/tennis-sackmann-archive/main&quot;
+matches = pd.read_csv(f&quot;{base}/atp/atp_matches_2026.csv&quot;)</code></pre></div><p>To use such files with our tools on your own machine, see <a href="https://github.com/OpenTennisData/opentennisdata#run-your-own-copy">how to run your own copy</a>.</p>
+
+<h2 id="before-you-count">Before you count anything</h2>
+<ul>
+<li><strong>Dates:</strong> in Sackmann’s files, and in our answers, a match’s date is the start of its tournament, not the day it was played.</li>
+<li><strong>Serve and return statistics:</strong> they start in 1991 for the ATP and 2003 for the WTA, and are partial until 2016. An empty cell means not recorded, not zero.</li>
+<li><strong>Walkovers:</strong> they have a row but were never played. Leave them out of win and loss records.</li>
+<li><strong>Player ids:</strong> in Sackmann’s files the two tours’ ids overlap, so the same number can be a man and a woman. Keep the tour next to the id.</li>
+<li><strong>Totals:</strong> they can differ a little from official records. We list <a href="https://github.com/OpenTennisData/opentennisdata/blob/main/skills/data-integrity-guardrails/references/known-differences.md">the differences we know of</a>, and <a href="https://github.com/OpenTennisData/opentennisdata/blob/main/skills/data-integrity-guardrails/references/coverage.md">how complete each column is</a>.</li>
+</ul>
+
+<h2 id="credit">Give credit</h2>
+<p>Someone collected every one of these rows. Name Jeff Sackmann / Tennis Abstract when you use the archive or the Match Charting Project, and link to the <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> license. If you share something built on that data, share it under the same license. Name TennisMyLife when you use its files.</p>
+<p>Do you know another open source of tennis data, or did something here change? Tell us on <a href="https://github.com/OpenTennisData/opentennisdata/issues">GitHub</a>.</p>
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span><a href="atp-wta-match-data">Match data guide</a> · <a href="help">Help</a> · <a href="privacy">Privacy</a> · <a href="terms">Terms</a></span>
+    <span>Supported by <a href="https://smashpoint.pro">Smashpoint.pro</a> · <a href="https://github.com/OpenTennisData/opentennisdata">Source on GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; }
+  setTimeout(() => b.textContent = 'Copy', 1600);
+});
+// theme (the saved choice is applied in <head>, before the page paints)
+const root = document.documentElement;
+document.getElementById('theme').addEventListener('click', () => {
+  const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('otd-theme', root.dataset.theme); } catch {}
+});
+</script>
+</body>
+</html>

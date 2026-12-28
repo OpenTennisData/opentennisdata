@@ -2,7 +2,7 @@ node_modules/
 dist/
 *.env
 *.env.local
-# Tennis data is never committed: it is CC BY-NC-SA and users sync their own copy.
+# Tennis data is never committed or passed on: whoever runs a copy brings their own files.
 data/
 *.duckdb
 *.duckdb.wal

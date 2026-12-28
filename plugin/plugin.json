@@ -1,0 +1,80 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "open-tennis-data",
+  "version": "0.4.0",
+  "description": "Answers questions about ATP and WTA singles since 1968 from a real dataset.",
+  "author": { "name": "Open Tennis Data", "url": "https://opentennisdata.com" },
+  "homepage": "https://opentennisdata.com",
+  "repository": "https://github.com/OpenTennisData/opentennisdata",
+  "license": "Apache-2.0",
+  "keywords": ["tennis", "atp", "wta", "sports-data", "elo-rating"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Open Tennis Data",
+        "shortDescription": "ATP and WTA stats since 1968",
+        "longDescription": "Ask about professional tennis and get answers from a real dataset: tour-level ATP and WTA singles since 1968, with weekly rankings, serve and return statistics and Elo ratings.\n\nUse it for head to heads, player careers, surface records, past draws and champions, rankings on a date, ranked lists such as most titles or longest winning streaks, and whether a player does better in tie-breaks and deciding sets than their level explains.\n\nLimits: it is not live. Matches run to the team finals of November 2026 and weekly rankings to 8 June 2026. It has no doubles, live scores, or Challenger and ITF events. ATP and WTA ratings are separate scales, so it does not compare a man with a woman. When the data cannot answer, it says so.\n\nEvery tool only reads. No account is needed. Data by Jeff Sackmann / Tennis Abstract and TennisMyLife.",
+        "developerName": "Open Tennis Data",
+        "category": "Sports",
+        "capabilities": ["Look up players, matches and draws", "Compare two players of the same tour", "Rank players by a statistic", "Estimate win chances from Elo ratings"],
+        "websiteURL": "https://opentennisdata.com",
+        "supportURL": "https://opentennisdata.com/help",
+        "privacyPolicyURL": "https://opentennisdata.com/privacy",
+        "termsOfServiceURL": "https://opentennisdata.com/terms",
+        "defaultPrompt": [
+          "Alcaraz or Sinner: who leads, and on which surface?",
+          "Who has the longest winning streak on clay?",
+          "Is Djokovic better in tie-breaks than his level explains?"
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Head to head by surface",
+              "prompt": "What is the head to head between Carlos Alcaraz and Jannik Sinner, by surface?",
+              "tools_triggered": "head_to_head",
+              "expected_behavior": "Says Alcaraz leads 10-7: hard 7-3, clay 3-2, grass 0-2. Says how recent the data is and names the data source."
+            },
+            {
+              "description": "Rankings on a past date",
+              "prompt": "Who were the top three in the WTA rankings on 1 January 1990?",
+              "tools_triggered": "ranking_history",
+              "expected_behavior": "Lists Steffi Graf, Martina Navratilova and Gabriela Sabatini, in that order."
+            },
+            {
+              "description": "A past final",
+              "prompt": "Who won the men's singles at Wimbledon in 1980, and what was the score in the final?",
+              "tools_triggered": "tournament_draw",
+              "expected_behavior": "Says Bjorn Borg beat John McEnroe 1-6 7-5 6-3 6-7 8-6."
+            },
+            {
+              "description": "A ranked list",
+              "prompt": "Who has the longest winning streak on clay on the ATP tour since 1968?",
+              "tools_triggered": "leaders",
+              "expected_behavior": "Says Rafael Nadal, with 81 matches in a row."
+            },
+            {
+              "description": "Skill or luck",
+              "prompt": "Is Novak Djokovic better in tie-breaks than his level explains, or is it luck?",
+              "tools_triggered": "pressure",
+              "expected_behavior": "Says he won about 65% of his tie-breaks, a player of his level would win about 62%, and the gap is within luck."
+            }
+          ],
+          "negative": [
+            { "description": "Live scores", "prompt": "What is the score in the match on Centre Court right now?" },
+            { "description": "Placing a bet", "prompt": "Bet 50 dollars on Alcaraz to win his next match." },
+            { "description": "Booking a court", "prompt": "Book me a tennis court in Vienna for Saturday morning." }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First release: twelve read-only tools and six skills for ATP and WTA singles since 1968."
+      }
+    }
+  }
+}

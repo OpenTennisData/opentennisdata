@@ -6,9 +6,9 @@ import type { DuckDBConnection } from '@duckdb/node-api';
 // the Tennis Abstract archive lacks. Nothing here downloads it: whoever wants
 // it gets the season files from TennisMyLife's own page, under the terms
 // there, and passes the folder to `sync --tennismylife`. The files are not to
-// be passed on, so nothing in this repository or its releases holds them, and
-// `release` refuses a database built with them. The hosted server uses them
-// with the author's permission, and credits TennisMyLife.
+// be passed on, so nothing in this repository or the npm package holds them.
+// The hosted server uses them with the author's permission, and credits
+// TennisMyLife.
 //
 // Tennis Abstract stays the base. TennisMyLife only
 //   1. adds events that start after the base's last tour-level event and share

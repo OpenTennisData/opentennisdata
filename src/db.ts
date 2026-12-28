@@ -11,8 +11,9 @@ export type Params = Record<string, string | number | boolean | null | undefined
 export class NoDataError extends Error {
   constructor(path: string) {
     super(
-      `No tennis database at ${path}. Run \`npx opentennisdata sync\` first ` +
-      '(or set OPENTENNISDATA_HOME to the folder that holds tennis.duckdb).',
+      `No tennis database at ${path}. Build one from your own data files: ` +
+      'npx opentennisdata sync --source <folder> (or set OPENTENNISDATA_HOME to the folder that holds tennis.duckdb). ' +
+      'The hosted server has the data and needs no setup: https://mcp.opentennisdata.com/mcp',
     );
   }
 }
