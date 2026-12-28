@@ -401,7 +401,7 @@ set-up, the tools, skills and data, the eval scores, the credit and the license,
 the sponsor line in the footer. It has light and dark themes and a theme switch. It
 makes no third-party requests (IBM Plex Sans and IBM Plex Mono are self-hosted, SIL
 OFL 1.1). It is live at https://opentennisdata.com, and its set-up snippets use the npm package
-and the hosted server.
+and the hosted server. [`llms.txt`](site/llms.txt) sums the project up for AI agents.
 
 ## Development
 

@@ -1,0 +1,68 @@
+# Open Tennis Data
+
+> Free, open source tools that let AI agents answer questions about professional tennis from a real dataset: ATP and WTA tour-level singles since 1968. An MCP server with twelve read-only tools, six Agent Skills, and the data as a download.
+
+### Connect
+
+The hosted MCP server is at https://mcp.opentennisdata.com/mcp (Streamable HTTP). It needs no account, no sign-in and no API key.
+
+- Claude Code: `claude mcp add --transport http opentennisdata https://mcp.opentennisdata.com/mcp`
+- Claude, ChatGPT, Cursor and other MCP clients: add a custom connector with the address above.
+- On your own machine, with Node 20 or later: run `npx -y opentennisdata sync` once to build the database, then use `npx -y opentennisdata` as a local (stdio) MCP server.
+
+### Tools
+
+- `search_players`: find a player and their id
+- `player_profile`: career record by surface, level and year, titles, ranking peaks and Elo peaks
+- `head_to_head`: every meeting of two players, with tallies by surface and level
+- `player_matches`: a player's matches, filtered by opponent, dates, surface, level or round, with totals
+- `surface_splits`: each surface against the player's own baseline and the tour average
+- `ranking_history`: a player's ranking over time, or the top of a tour on a date
+- `tournament_draw`: one edition of an event round by round, with its past champions
+- `elo`: Elo ratings, peaks, top lists and estimated win chances between two players
+- `leaders`: ranked lists for one tour, such as titles, win rate, winning streaks and aces
+- `pressure`: tie-breaks, deciding sets, comebacks, finals and break points against what the player's own level explains
+- `data_coverage`: where the data ends and how complete each column is
+- `run_sql`: read-only SQL, one SELECT at a time, with row and time limits
+
+### Before you answer from this data
+
+- It is not live. On the hosted server, matches run to the team finals of November 2026 and weekly rankings to 8 June 2026. The download, and a local copy unless you add later matches yourself, end with the 2026 French Open. `data_coverage` gives the exact dates: say "as of" them.
+- It covers tour-level singles main draws only: no doubles, no live scores, no Challenger or ITF events.
+- Serve and return statistics start in 1991 for the ATP and 2003 for the WTA, and are partial until 2016. A missing statistic is missing, never zero.
+- Win-loss records leave out walkovers, as the tours do.
+- A match's date is the start date of its tournament, not the day it was played.
+- ATP and WTA Elo ratings are separate scales. Do not use them to compare a man with a woman.
+- When the data cannot answer a question, say so and say why. Do not fill the gap with a guess.
+
+### Credit
+
+Matches up to the 2026 French Open, players and rankings are by Jeff Sackmann / [Tennis Abstract](https://www.tennisabstract.com/), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): give credit, non-commercial use only, share under the same terms. The hosted server also has later matches, and some serve statistics from early 2026, by [TennisMyLife](https://stats.tennismylife.org), used with permission given to this project. That permission does not pass on: ask TennisMyLife before you reuse them. The code, skills and docs are Apache 2.0. Each tool result ends with its credit line: keep it with the answer.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/README.md): set-up for each client, all tools, tables, the eval scores and how to run your own server
+- [Help](https://opentennisdata.com/help): connecting, example questions, limits and troubleshooting
+- [How the Elo ratings work](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/docs/elo.md): the method and the win chance forecast
+
+## Data
+
+- [How complete the data is](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/data-integrity-guardrails/references/coverage.md): measured by tour, year and column
+- [Known differences](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/data-integrity-guardrails/references/known-differences.md): where the data differs from official records
+- [Data license](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/DATA_LICENSE.md): who made the data and what you may do with it
+- [Downloads](https://github.com/OpenTennisData/opentennisdata/releases): dated releases as Parquet files and one DuckDB database
+
+## Skills
+
+- [data-integrity-guardrails](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/data-integrity-guardrails/SKILL.md): the rules for reading this data without mistakes; start here
+- [match-preview](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/match-preview/SKILL.md): a brief on two players before a match
+- [surface-specialist-analysis](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/surface-specialist-analysis/SKILL.md): whether a player is a specialist or just good
+- [elo-and-upset-finder](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/elo-and-upset-finder/SKILL.md): the biggest upsets, by Elo forecast and by ranking
+- [pressure-profile](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/pressure-profile/SKILL.md): whether a player is better in tight moments than their level explains, or just lucky
+- [prime-versus-prime](https://raw.githubusercontent.com/OpenTennisData/opentennisdata/main/skills/prime-versus-prime/SKILL.md): two players of the same tour, each at their best
+
+## Project
+
+- [Source code](https://github.com/OpenTennisData/opentennisdata): the MCP server, the data pipeline, the skills and the eval questions
+- [Privacy policy](https://opentennisdata.com/privacy): what the hosted server receives and keeps
+- [Terms](https://opentennisdata.com/terms): the terms for the site and the hosted server

@@ -79,6 +79,27 @@ test('the dataset description offers only the public download, with its credit',
   for (const d of data.distribution) assert.ok(d.contentUrl.startsWith(release), d.contentUrl);
 });
 
+test('llms.txt lists every skill, gives the credit, and its links lead somewhere', () => {
+  const site = new URL('../site/', import.meta.url);
+  const text = readFileSync(new URL('llms.txt', site), 'utf8');
+  assert.match(text, /^# Open Tennis Data\n\n> /);
+  // The site serves .txt without a character set, so anything but ASCII could come out garbled.
+  assert.match(text, /^[\n\x20-\x7e]*$/);
+  for (const part of [/Jeff Sackmann/, /CC BY-NC-SA 4\.0/, /stats\.tennismylife\.org/]) assert.match(text, part);
+  assert.doesNotMatch(text, /smashpoint/i, 'no sponsor line in what agents read');
+  const skills = readdirSync(new URL('../skills/', import.meta.url), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+  for (const s of skills) assert.ok(text.includes(`/main/skills/${s}/SKILL.md)`), s);
+  for (const [, file] of text.matchAll(/raw\.githubusercontent\.com\/OpenTennisData\/opentennisdata\/main\/([^)\s]+)/g)) {
+    assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), file);
+  }
+  for (const [, page] of text.matchAll(/https:\/\/opentennisdata\.com\/([a-z]+)/g)) {
+    assert.ok(existsSync(new URL(`${page}.html`, site)), page);
+  }
+  for (const f of readdirSync(site).filter(f => f.endsWith('.html'))) {
+    assert.ok(readFileSync(new URL(f, site), 'utf8').includes('<link rel="describedby" type="text/plain" href="https://opentennisdata.com/llms.txt">'), f);
+  }
+});
+
 test('the skills give the same credit line as the tools', () => {
   for (const skill of ['data-integrity-guardrails', 'match-preview', 'prime-versus-prime']) {
     const text = readFileSync(new URL(`../skills/${skill}/SKILL.md`, import.meta.url), 'utf8');
@@ -93,6 +114,8 @@ test('the twelve tools are there, read-only', { skip }, async () => {
     'pressure', 'ranking_history', 'run_sql', 'search_players', 'surface_splits', 'tournament_draw',
   ]);
   for (const t of tools) assert.equal(t.annotations?.readOnlyHint, true, t.name);
+  const inLlms = [...readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8').matchAll(/^- `([a-z_]+)`:/gm)].map(m => m[1]);
+  assert.deepEqual(inLlms.sort(), tools.map(t => t.name).sort(), 'the tools in llms.txt');
 });
 
 test('without run_sql (the hosted set-up) nothing mentions it', { skip }, async () => {
