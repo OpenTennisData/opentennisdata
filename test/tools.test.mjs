@@ -52,11 +52,15 @@ test('the short credit links to a section that gives the full one', () => {
   assert.match(section, /creativecommons\.org\/licenses\/by-nc-sa\/4\.0/);
 });
 
-test('the sitemap lists every page of the site at its main address', () => {
+test('every page of the site is in the sitemap, with its main address and a link preview', () => {
   const site = new URL('../site/', import.meta.url);
   const main = readdirSync(site).filter(f => f.endsWith('.html')).map(f => {
     const address = `https://opentennisdata.com/${f === 'index.html' ? '' : f.replace(/\.html$/, '')}`;
-    assert.ok(readFileSync(new URL(f, site), 'utf8').includes(`<link rel="canonical" href="${address}">`), f);
+    const page = readFileSync(new URL(f, site), 'utf8');
+    assert.ok(page.includes(`<link rel="canonical" href="${address}">`), f);
+    assert.ok(page.includes(`<meta property="og:url" content="${address}">`), `${f}: link preview`);
+    const image = page.match(/<meta property="og:image" content="https:\/\/opentennisdata\.com\/([^"]+)">/)?.[1];
+    assert.ok(image && existsSync(new URL(image, site)), `${f}: preview image`);
     return address;
   });
   const listed = [...readFileSync(new URL('sitemap.xml', site), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
