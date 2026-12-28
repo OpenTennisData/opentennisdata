@@ -63,6 +63,18 @@ test('the sitemap lists every page of the site at its main address', () => {
   assert.deepEqual(listed.sort(), main.sort());
 });
 
+test('the dataset description offers only the public download, with its credit', () => {
+  const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const data = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(data['@type'], 'Dataset');
+  assert.equal(data.license, 'https://creativecommons.org/licenses/by-nc-sa/4.0/');
+  assert.match(data.description, /Jeff Sackmann \/ Tennis Abstract/);
+  // TennisMyLife's matches are on the hosted server only and may not be passed on.
+  assert.doesNotMatch(JSON.stringify(data), /tennismylife/i);
+  const release = `https://github.com/OpenTennisData/opentennisdata/releases/download/data-${data.version}/`;
+  for (const d of data.distribution) assert.ok(d.contentUrl.startsWith(release), d.contentUrl);
+});
+
 test('the skills give the same credit line as the tools', () => {
   for (const skill of ['data-integrity-guardrails', 'match-preview', 'prime-versus-prime']) {
     const text = readFileSync(new URL(`../skills/${skill}/SKILL.md`, import.meta.url), 'utf8');

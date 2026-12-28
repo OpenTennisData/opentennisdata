@@ -195,6 +195,112 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
 footer a{color:var(--fg2)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
+<!-- For Google Dataset Search. It describes the public download (Tennis Abstract data only), so its counts are lower than the hosted server's. -->
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Dataset",
+ "name": "Open Tennis Data: ATP and WTA singles matches, rankings and Elo ratings since 1968",
+ "alternateName": "OpenTennisData",
+ "description": "Tour-level ATP and WTA singles main draws from the start of the Open era to the 2026 French Open: 361,567 matches with scores, rounds and surfaces, and serve and return statistics where the tours recorded them (ATP from 1991, WTA from 2003). Also weekly rankings (ATP from 1973, WTA from 1984), 137,483 players, overall and surface Elo ratings going into the matches, and a coverage table that says what is missing. One DuckDB database, or one Parquet file per table. Match, player and ranking data by Jeff Sackmann / Tennis Abstract, for non-commercial use with credit.",
+ "url": "https://opentennisdata.com/",
+ "sameAs": "https://github.com/OpenTennisData/opentennisdata",
+ "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+ "isAccessibleForFree": true,
+ "creator": {
+  "@type": "Organization",
+  "name": "Open Tennis Data",
+  "url": "https://opentennisdata.com/"
+ },
+ "creditText": "Data by Jeff Sackmann / Tennis Abstract, CC BY-NC-SA 4.0",
+ "isBasedOn": {
+  "@type": "Dataset",
+  "name": "tennis_atp and tennis_wta",
+  "description": "ATP and WTA match results, match statistics, players and rankings, collected by Jeff Sackmann of Tennis Abstract.",
+  "creator": {
+   "@type": "Person",
+   "name": "Jeff Sackmann",
+   "url": "https://www.tennisabstract.com/"
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ "version": "2026.12.22",
+ "datePublished": "2026-12-22",
+ "temporalCoverage": "1967-12-25/2026-06-08",
+ "keywords": [
+  "tennis",
+  "ATP",
+  "WTA",
+  "Grand Slam",
+  "match results",
+  "match statistics",
+  "rankings",
+  "Elo ratings",
+  "head-to-head"
+ ],
+ "variableMeasured": [
+  "match result and score",
+  "round, surface and tournament level",
+  "aces and double faults",
+  "serve points won",
+  "break points saved and faced",
+  "match duration in minutes",
+  "weekly ranking and ranking points",
+  "overall and surface Elo rating"
+ ],
+ "distribution": [
+  {
+   "@type": "DataDownload",
+   "name": "All tables, DuckDB database",
+   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/tennis.duckdb",
+   "encodingFormat": "application/octet-stream",
+   "contentSize": "117 MB"
+  },
+  {
+   "@type": "DataDownload",
+   "name": "Matches",
+   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/matches.parquet",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "contentSize": "12.4 MB"
+  },
+  {
+   "@type": "DataDownload",
+   "name": "Players",
+   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/players.parquet",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "contentSize": "3.3 MB"
+  },
+  {
+   "@type": "DataDownload",
+   "name": "Tournaments",
+   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/tournaments.parquet",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "contentSize": "0.5 MB"
+  },
+  {
+   "@type": "DataDownload",
+   "name": "Weekly rankings",
+   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/rankings.parquet",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "contentSize": "11 MB"
+  },
+  {
+   "@type": "DataDownload",
+   "name": "Elo ratings",
+   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/elo_ratings.parquet",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "contentSize": "18.9 MB"
+  },
+  {
+   "@type": "DataDownload",
+   "name": "Coverage",
+   "contentUrl": "https://github.com/OpenTennisData/opentennisdata/releases/download/data-2026.12.22/coverage.parquet",
+   "encodingFormat": "application/vnd.apache.parquet",
+   "contentSize": "0.1 MB"
+  }
+ ]
+}
+</script>
 </head>
 <body>
 
