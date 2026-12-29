@@ -661,7 +661,7 @@ async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope, tm
     // Whoever reads this database must learn from the database itself which
     // rows are TennisMyLife's and that they may not be passed on.
     meta['tennismylife'] = JSON.stringify({ url: TENNISMYLIFE, added_at: info.tennismylife_added_at ?? null, ...tml });
-    meta['license'] = `Rows from Tennis Abstract: ${meta['license']}. Rows from TennisMyLife (source or stats_source = 'tennismylife'): personal, educational and non-commercial research use only, not to be passed on (terms: ${TENNISMYLIFE_PAGE}).`;
+    meta['license'] = `Rows from Tennis Abstract: ${meta['license']}. Rows from TennisMyLife (source or stats_source = 'tennismylife'): not to be passed on. Open Tennis Data's hosted server uses them with the author's permission; anyone else's copy comes under the terms at ${TENNISMYLIFE_PAGE}: personal, educational and non-commercial research use only.`;
     meta['attribution'] = `${meta['attribution']!.replace(/ The derived tables[^.]*\./, '')} Later matches, and serve statistics it lacks, by TennisMyLife (${TENNISMYLIFE}).`;
   }
   return meta;

@@ -3,7 +3,7 @@
   "name": "io.github.OpenTennisData/opentennisdata",
   "title": "Open Tennis Data",
   "description": "ATP and WTA singles since 1968: matches, rankings, Elo, head to head. Free, read-only, no sign-in.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "websiteUrl": "https://opentennisdata.com",
   "repository": {
     "url": "https://github.com/OpenTennisData/opentennisdata",

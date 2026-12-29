@@ -1,7 +1,7 @@
 # Coverage, measured
 
-Generated from the coverage table of Open Tennis Data 2026.12.23 (built 2026-12-23T15:26:14.522Z).
-Source: https://github.com/Aneeshers/tennis-sackmann-archive. Data by Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta), CC BY-NC-SA 4.0. Later matches, and serve statistics it lacks, by TennisMyLife (https://stats.tennismylife.org).
+Generated from the coverage table of Open Tennis Data 2026.12.29 (built 2026-12-29T02:24:36.126Z).
+Source: https://github.com/Aneeshers/tennis-sackmann-archive (archive.tar.gz downloaded 2026-12-20). Data by Jeff Sackmann / Tennis Abstract (tennis_atp, tennis_wta), CC BY-NC-SA 4.0. Charted matches (charted_matches) by the volunteers of the Tennis Abstract Match Charting Project (https://github.com/JeffSackmann/tennis_MatchChartingProject), CC BY-NC-SA 4.0. Later matches, and serve statistics it lacks, by TennisMyLife (https://stats.tennismylife.org).
 
 Data ends: ATP matches 2026-11-29 and rankings 2026-06-08; WTA matches 2026-11-21 and rankings 2026-06-08. Match dates are tournament start dates. Another copy can end on other dates: `data_coverage` gives them.
 
@@ -19,7 +19,7 @@ Shares are of tour-level main-draw matches (version 1 holds nothing else). `has_
 | atp: winner_age | 93% | 98% | 100% | 100% | 100% | 100% | 100% |
 | atp: winner_ht | 60% | 75% | 96% | 98% | 97% | 99% | 99% |
 | atp: winner_hand | 92% | 99% | 99% | 99% | 100% | 100% | 100% |
-| wta: has_stats | 0% | 0% | 0% | 0% | 30% | 86% | 96% |
+| wta: has_stats | 0% | 0% | 0% | 0% | 30% | 85% | 96% |
 | wta: has_game_stats | 0% | 0% | 0% | 0% | 0% | 44% | 96% |
 | wta: minutes | 0% | 0% | 0% | 0% | 0% | 40% | 93% |
 | wta: winner_rank | 0% | 0% | 46% | 96% | 96% | 98% | 99% |
