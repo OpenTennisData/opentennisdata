@@ -42,6 +42,31 @@ Figures from Jeff Sackmann / Tennis Abstract data, CC BY-NC-SA 4.0.
   apart when they ran in the same season.
 - **A handful of source rows** with the same player on both sides were dropped.
 
+## Serve statistics left out
+
+The source has serve statistics for 104 matches that the score rules out (54 ATP, 50 WTA,
+1991 to 2026), mostly because they stop after the first games: 14 points for a 6-4 7-6(4)
+win (Muchova–Cirstea, Dubai 2023), 58 for a three-set final (Kuerten–Safin, Indianapolis
+2000). A game takes at least four points and a tiebreak seven. These matches count as having
+no statistics, and their ids are in the `statistics_left_out` entry of `dataset_info`. The
+results themselves are kept.
+
+## Charted matches (playing_style)
+
+From Tennis Abstract's Match Charting Project: 7,041 ATP and 3,969 WTA matches, 1969 to
+November 2026. A local copy has them only if its owner added the files.
+
+- **Volunteers choose the matches.** Since 2010, a quarter of a man's charted matches (a
+  third of a woman's) are at Grand Slams, against a sixth of the others, and the typical
+  opponent is ranked 23rd (31st) instead of 59th.
+- **Few before 2010.** Under 3% of matches in any earlier decade, 7% of ATP and 4% of WTA
+  matches in the 2010s, and 18% and 14% since 2020.
+- **Charts left out:** 907 of matches that are not in this data (Challengers, ITF, juniors,
+  exhibitions), 488 that miss part of the match or cannot be checked against its score, and
+  3 second charts of one match.
+- **Judgement.** Winners and unforced errors are the charter's call. Two charters differ by
+  about 1.5 per 100 points.
+
 ## Matches from TennisMyLife (June 2026 on)
 
 The hosted server has them; a local copy does only if its owner added the files.

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import type { Scope } from './build.js';
+import { CHARTING_FILES, CHARTING_PAGE } from './charting.js';
 import { dataHome, dbPath } from './paths.js';
 import { OWN_COPY, rebuild, sync } from './sync.js';
 import { TENNISMYLIFE_FROM, TENNISMYLIFE_PAGE } from './tennismylife.js';
@@ -18,6 +19,7 @@ Usage
                                      run the MCP server over stdio, or Streamable HTTP at /mcp
   opentennisdata sync --source <folder|file.tar.gz> [--origin <text>] [--scope tour|all]
                       [--tennismylife <folder> | --no-tennismylife]
+                      [--charting <folder> | --no-charting]
                                      build the database from data files you have; later syncs
                                      use the same files unless --source is given again
   opentennisdata rebuild [--scope tour|all]
@@ -43,8 +45,15 @@ Open. To add what came after, download the season files (${TENNISMYLIFE_FROM}.cs
 and pass the folder they are in: sync --tennismylife <folder>. Later syncs keep them;
 --no-tennismylife leaves them out.
 
-The Tennis Abstract data is CC BY-NC-SA 4.0 (Jeff Sackmann): credit required,
-non-commercial use only. TennisMyLife's files come under the terms on its
+How players play (the playing_style tool) comes from the Match Charting Project. Download
+its files yourself from
+  ${CHARTING_PAGE}
+and pass the folder they are in: sync --charting <folder>. It reads these:
+  ${CHARTING_FILES.slice(0, 4).join(', ')}
+and the same four with charting-w- for the women. --no-charting leaves them out.
+
+The Tennis Abstract data, the Match Charting Project included, is CC BY-NC-SA 4.0
+(Jeff Sackmann): credit required, non-commercial use only. TennisMyLife's files come under the terms on its
 page (personal, educational and non-commercial research use): credit it, and do not
 pass on its files or a database built with them.
 `;
@@ -65,13 +74,17 @@ async function main() {
         options: {
           source: { type: 'string' }, origin: { type: 'string' }, scope: { type: 'string' },
           tennismylife: { type: 'string' }, 'no-tennismylife': { type: 'boolean' },
+          charting: { type: 'string' }, 'no-charting': { type: 'boolean' },
         },
       });
       if (values.tennismylife !== undefined && values['no-tennismylife']) throw new Error('--tennismylife and --no-tennismylife do not go together');
+      if (values.charting !== undefined && values['no-charting']) throw new Error('--charting and --no-charting do not go together');
+      if (values.charting === '') throw new Error('--charting needs the folder the files are in');
       if (values.tennismylife === '') throw new Error('--tennismylife needs the folder the files are in');
       await sync({
         source: values.source, origin: values.origin, scope: scopeOf(values.scope),
         tennismylife: values['no-tennismylife'] ? false : values.tennismylife,
+        charting: values['no-charting'] ? false : values.charting,
         log: line => process.stdout.write(line + '\n'),
       });
       break;

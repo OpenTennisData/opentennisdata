@@ -1,6 +1,6 @@
 ---
 name: match-preview
-description: Build a pre-match preview for two ATP or two WTA players from the Open Tennis Data MCP server, covering form, surface splits for career and the last 52 weeks, serve and return, break points, head to head by surface and an Elo forecast, with small-sample warnings. Use when someone asks to preview, scout or break down a match-up, or asks "who wins X vs Y on clay?".
+description: Build a pre-match preview for two ATP or two WTA players from the Open Tennis Data MCP server, covering form, surface splits for career and the last 52 weeks, serve and return, break points, playing styles, head to head by surface and an Elo forecast, with small-sample warnings. Use when someone asks to preview, scout or break down a match-up, or asks "who wins X vs Y on clay?".
 license: Apache-2.0
 ---
 
@@ -35,6 +35,10 @@ Run these calls; they are independent, so run them together where you can.
    numbers. For a record over a stretch (this season on the surface, say), call it again
    with `surface` and `since` and quote its totals (W-L and deciding sets); never count a
    paged list by hand.
+6. **Style.** `playing_style` with `player` and `compare_with`, `since` two or three years
+   before the data's end so it shows the players of today. If either has under 10 charted
+   matches, widen the years once, then leave the style out and say why. Skip this step if
+   the server does not list the tool.
 
 ## Write
 
@@ -46,6 +50,7 @@ Lead with the forecast and the two or three things most likely to decide the mat
 | Forecast | Elo win chance on the surface, Bo3 or Bo5; call it an estimate |
 | Surface | Win % vs own baseline; hold and break vs the tour average; career and last 52 weeks side by side |
 | Serve and return | Serve and return points won, first-serve in and won, second-serve won, aces and double faults |
+| Style | Only gaps beyond the margin: who plays the longer points and wins them, who comes forward, where each serves; with the number of charted matches |
 | Pressure | Break points saved and converted; tiebreaks; deciding sets |
 | Head to head | Tally, the surface split, the last three meetings, and why they ended as they did |
 | Form | Last 10 to 15 results, wins over top-10 players, any long gap (injury or absence) |
@@ -60,6 +65,9 @@ Lead with the forecast and the two or three things most likely to decide the mat
   more than three years old, is context, not evidence.
 - **Hold and break are matched pairs.** A player's hold % meets the other's break %.
   Line them up: big server vs weak returner, and so on.
+- **Style explains, it does not forecast.** Use it to say what the match may look like (long
+  rallies against short ones). It never moves the Elo forecast: added to Elo, it did not
+  make forecasts better.
 - **No statistics, no stat claims.** Before 1991 (ATP), and before 2016 (WTA, partial
   from 2003), build the preview from results, Elo and head to head alone. Say so.
 - **Figures must agree.** This season's record plus the earlier matches in the window

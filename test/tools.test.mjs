@@ -148,11 +148,11 @@ test('the skills give the same credit line as the tools', () => {
   }
 });
 
-test('the twelve tools are there, read-only', { skip }, async () => {
+test('the thirteen tools are there, read-only', { skip }, async () => {
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(t => t.name).sort(), [
     'data_coverage', 'elo', 'head_to_head', 'leaders', 'player_matches', 'player_profile',
-    'pressure', 'ranking_history', 'run_sql', 'search_players', 'surface_splits', 'tournament_draw',
+    'playing_style', 'pressure', 'ranking_history', 'run_sql', 'search_players', 'surface_splits', 'tournament_draw',
   ]);
   for (const t of tools) assert.equal(t.annotations?.readOnlyHint, true, t.name);
   const inLlms = [...readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8').matchAll(/^- `([a-z_]+)`:/gm)].map(m => m[1]);
@@ -166,7 +166,7 @@ test('without run_sql (the hosted set-up) nothing mentions it', { skip }, async 
   await c.connect(b);
   try {
     const { tools } = await c.listTools();
-    assert.equal(tools.length, 11);
+    assert.equal(tools.length, 12);
     assert.ok(!tools.some(t => t.name === 'run_sql'));
     for (const t of tools) assert.doesNotMatch(t.description ?? '', /run_sql/, t.name);
     const text = c.getInstructions() ?? '';

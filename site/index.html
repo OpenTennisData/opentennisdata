@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open Tennis Data: ATP and WTA match data for AI agents</title>
-<meta name="description" content="Every tour-level ATP and WTA singles match since 1968, as tools for AI agents. A free MCP server with twelve read-only tools, and six skills.">
+<meta name="description" content="Every tour-level ATP and WTA singles match since 1968, as tools for AI agents. A free MCP server with thirteen read-only tools, and six skills.">
 <link rel="canonical" href="https://opentennisdata.com/">
 <link rel="describedby" type="text/plain" href="https://opentennisdata.com/llms.txt">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Open Tennis Data">
 <meta property="og:url" content="https://opentennisdata.com/">
 <meta property="og:title" content="Open Tennis Data: ATP and WTA match data for AI agents">
-<meta property="og:description" content="Every tour-level ATP and WTA singles match since 1968, as tools for AI agents. A free MCP server with twelve read-only tools, and six skills.">
+<meta property="og:description" content="Every tour-level ATP and WTA singles match since 1968, as tools for AI agents. A free MCP server with thirteen read-only tools, and six skills.">
 <meta property="og:image" content="https://opentennisdata.com/link-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -238,6 +238,7 @@ footer a{color:var(--fg2)}
   "Tournament draws since 1968",
   "Rankings on any date",
   "Elo ratings and win chances",
+  "Playing style from charted matches",
   "Ranked lists such as most titles and longest winning streaks"
  ]
 }
@@ -270,7 +271,7 @@ footer a{color:var(--fg2)}
       <div class="hero-copy">
         <div class="tags"><span class="tag ink">MCP</span><span class="tag">Open source</span><span class="tag">ATP + WTA</span></div>
         <h1>Every tour-level ATP and WTA match since 1968, as tools for AI agents.</h1>
-        <p class="lede">One database for both tours, a free MCP server with twelve read-only tools, and six skills that stop agents misreading tennis data. Works in Claude, ChatGPT, Cursor and any other MCP client.</p>
+        <p class="lede">One database for both tours, a free MCP server with thirteen read-only tools, and six skills that stop agents misreading tennis data. Works in Claude, ChatGPT, Cursor and any other MCP client.</p>
         <div>
           <span class="lbl">// endpoint</span>
           <div class="endpoint" style="margin-top:8px">
@@ -335,7 +336,7 @@ footer a{color:var(--fg2)}
       <div class="head">
         <span class="lbl">// tools</span>
         <div class="intro">
-          <h2 id="tools-h">Twelve read-only tools your agent can call</h2>
+          <h2 id="tools-h">Thirteen read-only tools your agent can call</h2>
           <p class="muted">Every result says when the data behind it is thin, such as statistics the tours never recorded or a sample too small to mean much, and carries the credit for the data.</p>
         </div>
       </div>
@@ -363,7 +364,7 @@ footer a{color:var(--fg2)}
             <tbody id="tables"></tbody>
           </table>
         </div>
-        <p class="note">Matches up to the 2026 French Open come from Jeff Sackmann's <code>tennis_atp</code> and <code>tennis_wta</code> repositories. They have been offline since September 2026, so we use an archive from June 2026. Later matches, to November 2026, come from <a href="https://stats.tennismylife.org">TennisMyLife</a>, with permission. Weekly rankings end on 8 June 2026. For files to work with yourself, see <a href="atp-wta-match-data">where to get ATP and WTA match data</a>.</p>
+        <p class="note">Matches up to the 2026 French Open come from Jeff Sackmann's <code>tennis_atp</code> and <code>tennis_wta</code> repositories. They have been offline since September 2026, so we use an archive from June 2026. Later matches, to November 2026, come from <a href="https://stats.tennismylife.org">TennisMyLife</a>, with permission. Playing style comes from matches charted by the volunteers of Tennis Abstract's <a href="https://github.com/JeffSackmann/tennis_MatchChartingProject">Match Charting Project</a>. Weekly rankings end on 8 June 2026. For files to work with yourself, see <a href="atp-wta-match-data">where to get ATP and WTA match data</a>.</p>
       </div>
     </div>
   </section>
@@ -384,7 +385,7 @@ footer a{color:var(--fg2)}
         </div>
         <div class="box">
           <span class="lbl">// read with care</span>
-          <p class="muted" style="font-size:15px">These scores come from the project's own latest full run on Claude Opus 5.5: 41 questions written by the project, one run, three grader votes per answer, with the same model answering and grading, on the local server with run_sql, which a quarter of the answers used, and before the leaders and pressure tools were added. The question set and runner are in the repository, so you can run them yourself.</p>
+          <p class="muted" style="font-size:15px">These scores come from the project's own latest full run on Claude Opus 5.5: 41 questions written by the project, one run, three grader votes per answer, with the same model answering and grading, on the local server with run_sql, which a quarter of the answers used, and before the leaders, pressure and playing_style tools were added. The question set and runner are in the repository, so you can run them yourself.</p>
           <p class="muted" style="font-size:15px">Where the skills help most is analysis: career records next to recent form, and warnings when a sample is small.</p>
         </div>
       </div>
@@ -400,7 +401,7 @@ footer a{color:var(--fg2)}
       <div class="body license">
         <div class="box">
           <span class="lbl">data · two sources</span>
-          <p class="muted" style="font-size:15px">Match, player and ranking data by Jeff Sackmann / <a href="https://www.tennisabstract.com/">Tennis Abstract</a>, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. The tables built from it, Elo and coverage included, carry the same license: share with credit, not commercially, under the same terms.</p>
+          <p class="muted" style="font-size:15px">Match, player and ranking data by Jeff Sackmann / <a href="https://www.tennisabstract.com/">Tennis Abstract</a>, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. So are the charted matches, by the volunteers of its <a href="https://github.com/JeffSackmann/tennis_MatchChartingProject">Match Charting Project</a>. The tables built from it, Elo and coverage included, carry the same license: share with credit, not commercially, under the same terms.</p>
           <p class="muted" style="font-size:15px">Matches after June 2026, and some serve statistics from early 2026, by <a href="https://stats.tennismylife.org">TennisMyLife</a>, used with permission given to this project. That permission does not pass on: ask TennisMyLife before you reuse them.</p>
         </div>
         <div class="box">
@@ -451,6 +452,7 @@ const tools = [
   ['elo','Elo on any date, peaks and best 52 weeks, calibrated win chances, and whether two players ever met.'],
   ['leaders','Ranked lists for one tour: titles, win rate, winning streaks, aces and more, by surface, level, event or years.'],
   ['pressure','Tie-breaks, deciding sets, comebacks, finals and break points against what a player\'s own level explains, and against luck.'],
+  ['playing_style','How a player plays: rally length, net play, winners and errors, and where the serves go, against others on the same surface in the same years.'],
   ['data_coverage','Where the data ends, and which columns are filled for which years.'],
   ['run_sql','One read-only SELECT on the database, with limits on rows, size, memory and time.'],
 ];
@@ -472,7 +474,8 @@ const tables = [
   ['tournaments','19,148','Each edition\'s level, surface and draw size, linked across years and renames'],
   ['rankings','5,573,852','Weekly lists, ATP from 1973 and WTA from 1984'],
   ['elo_ratings','718,816','Overall and surface Elo before every match, with a calibrated forecast'],
-  ['coverage','27,413','How complete each column is, by tour, year and level'],
+  ['charted_matches','22,020','Rally lengths, net points, winners, errors and serve directions per player, for the 11,010 matches that volunteers have charted'],
+  ['coverage','28,079','How complete each column is, by tour, year and level'],
 ];
 document.getElementById('tables').innerHTML = tables.map(([t,n,d]) => `<tr><td><code>${t}</code></td><td class="num">${n}</td><td>${esc(d)}</td></tr>`).join('');
 

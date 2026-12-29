@@ -731,7 +731,7 @@ export async function playerProfile(db: TennisDb, p: PlayerSummary) {
 
 // ── Dataset and coverage ────────────────────────────────────────────────────
 
-export const TABLES = ['players', 'tournaments', 'matches', 'player_matches', 'rankings', 'elo_ratings', 'elo_calibration', 'coverage', 'dataset_info'] as const;
+export const TABLES = ['players', 'tournaments', 'matches', 'player_matches', 'rankings', 'elo_ratings', 'elo_calibration', 'charted_matches', 'coverage', 'dataset_info'] as const;
 
 export async function datasetMeta(db: TennisDb): Promise<Record<string, string>> {
   return Object.fromEntries((await db.all<{ key: string; value: string }>(
@@ -745,7 +745,7 @@ export async function schema(db: TennisDb) {
   return TABLES.map(t => ({
     name: t,
     columns: cols.filter(c => c.table_name === t).map(c => ({ name: c.column_name, type: c.data_type })),
-  }));
+  })).filter(t => t.columns.length); // a database built before a table existed does without it
 }
 
 /**

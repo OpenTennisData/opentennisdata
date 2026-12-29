@@ -1,6 +1,6 @@
 # Open Tennis Data
 
-> Free, open source tools that let AI agents answer questions about professional tennis from a real dataset: ATP and WTA tour-level singles since 1968. A free hosted MCP server with twelve read-only tools, and six Agent Skills.
+> Free, open source tools that let AI agents answer questions about professional tennis from a real dataset: ATP and WTA tour-level singles since 1968. A free hosted MCP server with thirteen read-only tools, and six Agent Skills.
 
 ### Connect
 
@@ -22,6 +22,7 @@ The hosted MCP server is at https://mcp.opentennisdata.com/mcp (Streamable HTTP)
 - `elo`: Elo ratings, peaks, top lists and estimated win chances between two players
 - `leaders`: ranked lists for one tour, such as titles, win rate, winning streaks and aces
 - `pressure`: tie-breaks, deciding sets, comebacks, finals and break points against what the player's own level explains
+- `playing_style`: how a player plays, from charted matches: rally lengths, net play, winners and errors, serve directions
 - `data_coverage`: where the data ends and how complete each column is
 - `run_sql`: read-only SQL, one SELECT at a time, with row and time limits
 
@@ -30,6 +31,7 @@ The hosted MCP server is at https://mcp.opentennisdata.com/mcp (Streamable HTTP)
 - It is not live. On the hosted server, matches run to the team finals of November 2026 and weekly rankings to 8 June 2026. `data_coverage` gives the exact dates: say "as of" them.
 - It covers tour-level singles main draws only: no doubles, no live scores, no Challenger or ITF events.
 - Serve and return statistics start in 1991 for the ATP and 2003 for the WTA, and are partial until 2016. A missing statistic is missing, never zero.
+- Playing style rests on the matches that volunteers have charted, about 11,000 of them: say how many when you use it, and do not turn it into a win chance.
 - Win-loss records leave out walkovers, as the tours do.
 - A match's date is the start date of its tournament, not the day it was played.
 - ATP and WTA Elo ratings are separate scales. Do not use them to compare a man with a woman.
@@ -37,7 +39,7 @@ The hosted MCP server is at https://mcp.opentennisdata.com/mcp (Streamable HTTP)
 
 ### Credit
 
-Matches up to the 2026 French Open, players and rankings are by Jeff Sackmann / [Tennis Abstract](https://www.tennisabstract.com/), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): give credit, non-commercial use only, share under the same terms. The hosted server also has later matches, and some serve statistics from early 2026, by [TennisMyLife](https://stats.tennismylife.org), used with permission given to this project. That permission does not pass on: ask TennisMyLife before you reuse them. The code, skills and docs are Apache 2.0. Each tool result ends with its credit line: keep it with the answer.
+Matches up to the 2026 French Open, players and rankings are by Jeff Sackmann / [Tennis Abstract](https://www.tennisabstract.com/), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): give credit, non-commercial use only, share under the same terms. So are the charted matches, by the volunteers of its [Match Charting Project](https://github.com/JeffSackmann/tennis_MatchChartingProject). The hosted server also has later matches, and some serve statistics from early 2026, by [TennisMyLife](https://stats.tennismylife.org), used with permission given to this project. That permission does not pass on: ask TennisMyLife before you reuse them. The code, skills and docs are Apache 2.0. Each tool result ends with its credit line: keep it with the answer.
 
 ## Docs
 

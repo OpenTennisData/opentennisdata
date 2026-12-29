@@ -3,6 +3,7 @@ import { basename, join, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { type BuildInfo, type Scope, build, isDataFile } from './build.js';
+import { addCharting, chartingFiles } from './charting.js';
 import { csvDir, dataHome, dbPath } from './paths.js';
 import { addTennisMyLife, tennisMyLifeFiles } from './tennismylife.js';
 
@@ -26,6 +27,8 @@ export interface SyncOptions {
    * given: the ones added before are kept. False: none.
    */
   tennismylife?: string | false;
+  /** The same for files from the Match Charting Project. */
+  charting?: string | false;
   log?: (line: string) => void;
 }
 
@@ -151,6 +154,7 @@ export async function sync(opts: SyncOptions = {}) {
   let count: number;
   let kind: 'archive' | 'directory';
   let tmlAddedAt: string | undefined;
+  let chartingAddedAt: string | undefined;
   try {
     // First, so that a wrong folder is known before the long build.
     const kept = join(csvDir(home), 'tml');
@@ -162,6 +166,16 @@ export async function sync(opts: SyncOptions = {}) {
       const names = addTennisMyLife(kept, join(incoming, 'tml'));
       tmlAddedAt = before.tennismylife_added_at;
       log(`Keeping the TennisMyLife files added before (--no-tennismylife leaves them out): ${names.join(', ')}`);
+    }
+    const charts = join(csvDir(home), 'charting');
+    if (opts.charting) {
+      const names = addCharting(resolve(opts.charting), join(incoming, 'charting'));
+      chartingAddedAt = new Date().toISOString();
+      log(`Adding Match Charting Project files: ${names.join(', ')}`);
+    } else if (opts.charting === undefined && chartingFiles(charts).length) {
+      const names = addCharting(charts, join(incoming, 'charting'));
+      chartingAddedAt = before.charting_added_at;
+      log(`Keeping the Match Charting Project files added before (--no-charting leaves them out): ${names.join(', ')}`);
     }
     if (/\.(tar\.gz|tgz)$/i.test(source)) {
       kind = 'archive';
@@ -196,6 +210,7 @@ export async function sync(opts: SyncOptions = {}) {
     source_kind: (reuse && before.source_kind) || kind,
     synced_at: (reuse && before.synced_at) || new Date().toISOString(),
     tennismylife_added_at: tmlAddedAt,
+    charting_added_at: chartingAddedAt,
   };
   writeFileSync(join(home, 'source.json'), JSON.stringify(info, null, 2));
   const meta = await build(csvDir(home), dbPath(home), { ...info, scope: opts.scope }, log);
@@ -214,6 +229,7 @@ export async function rebuild(opts: { home?: string; scope?: Scope; log?: (line:
     source_kind: prior.source_kind ?? 'directory',
     synced_at: prior.synced_at ?? new Date().toISOString(),
     tennismylife_added_at: prior.tennismylife_added_at,
+    charting_added_at: prior.charting_added_at,
     scope: opts.scope,
   }, log);
 }

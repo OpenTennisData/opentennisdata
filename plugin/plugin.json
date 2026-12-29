@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "Open Tennis Data",
         "shortDescription": "ATP and WTA stats since 1968",
-        "longDescription": "Ask about professional tennis and get answers from a real dataset: tour-level ATP and WTA singles since 1968, with weekly rankings, serve and return statistics and Elo ratings.\n\nUse it for head to heads, player careers, surface records, past draws and champions, rankings on a date, ranked lists such as most titles or longest winning streaks, and whether a player does better in tie-breaks and deciding sets than their level explains.\n\nLimits: it is not live. Matches run to the team finals of November 2026 and weekly rankings to 8 June 2026. It has no doubles, live scores, or Challenger and ITF events. ATP and WTA ratings are separate scales, so it does not compare a man with a woman. When the data cannot answer, it says so.\n\nEvery tool only reads. No account is needed. Data by Jeff Sackmann / Tennis Abstract and TennisMyLife.",
+        "longDescription": "Ask about professional tennis and get answers from a real dataset: tour-level ATP and WTA singles since 1968, with weekly rankings, serve and return statistics and Elo ratings.\n\nUse it for head to heads, player careers, surface records, past draws and champions, rankings on a date, ranked lists such as most titles or longest winning streaks, and whether a player does better in tie-breaks and deciding sets than their level explains, and how a player plays: rally length, net play and serve directions, from matches charted by volunteers.\n\nLimits: it is not live. Matches run to the team finals of November 2026 and weekly rankings to 8 June 2026. It has no doubles, live scores, or Challenger and ITF events. ATP and WTA ratings are separate scales, so it does not compare a man with a woman. When the data cannot answer, it says so.\n\nEvery tool only reads. No account is needed. Data by Jeff Sackmann / Tennis Abstract, its Match Charting Project and TennisMyLife.",
         "developerName": "Open Tennis Data",
         "category": "Sports",
         "capabilities": ["Look up players, matches and draws", "Compare two players of the same tour", "Rank players by a statistic", "Estimate win chances from Elo ratings"],
@@ -73,7 +73,7 @@
       },
       "publication": {
         "countries": [],
-        "release_notes": "First release: twelve read-only tools and six skills for ATP and WTA singles since 1968."
+        "release_notes": "First release: thirteen read-only tools and six skills for ATP and WTA singles since 1968."
       }
     }
   }

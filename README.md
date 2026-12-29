@@ -4,7 +4,7 @@ Ask AI agents about professional tennis and get answers from real data: every to
 ATP and WTA singles match since 1968. It has three parts:
 
 1. **The hosted server.** Free, with nothing to install: `https://mcp.opentennisdata.com/mcp`.
-2. **The tools.** Twelve read-only tools that any MCP client can call. The code is open source.
+2. **The tools.** Thirteen read-only tools that any MCP client can call. The code is open source.
 3. **The skills.** Six playbooks that teach an agent how to answer tennis questions without
    misreading the data.
 
@@ -67,6 +67,7 @@ skill.
 | `elo` | Ratings on a date, peaks, best 52 weeks, Elo top N, and calibrated win chances between two players, Bo3 and Bo5 |
 | `leaders` | Ranked lists for one tour: titles, wins, win rate, winning streaks, aces, tie-breaks, holds, breaks and more, by surface, level, event, years or opponent rank, with a minimum sample for every percentage |
 | `pressure` | Tie-breaks, deciding sets, comebacks, finals and break points against what the player's own level explains, with the margin luck allows; for one player, or a tour's furthest from expectation |
+| `playing_style` | How a player plays, from matches charted shot by shot: short and long points, net play, winners and errors, serve directions. Against others on the same surface in the same years, with the margin luck allows; for one player, two side by side, or a tour's list |
 | `data_coverage` | Where the data ends, which columns are filled for which years, the schema and code tables |
 | `run_sql` | Read-only SQL (one SELECT) on the DuckDB file, with row, size, memory and time limits: 500 rows and 5 seconds a query on the hosted server |
 
@@ -95,7 +96,8 @@ statistics, small samples, sparse ranking years) and the credit line for the dat
 | `rankings` | 5.6M | Weekly ATP lists from 1973, WTA from 1984; gaps kept as gaps |
 | `elo_ratings` | 719k | Overall and surface Elo per player per match, with a calibrated pre-match forecast ([method](docs/elo.md)) |
 | `elo_calibration` | 6 | The fitted forecast factors per tour and best-of |
-| `coverage` | 27k | The share of each column that is filled, by tour, year and level |
+| `charted_matches` | 22k | Rally lengths, net points, winners, errors and serve directions per player, for the 11,010 matches that volunteers have charted |
+| `coverage` | 28k | The share of each column that is filled, by tour, year and level |
 
 How complete it is, measured: [coverage.md](skills/data-integrity-guardrails/references/coverage.md).
 Where it differs from official records: [known-differences.md](skills/data-integrity-guardrails/references/known-differences.md).
@@ -106,7 +108,9 @@ It holds tour-level singles main draws only: no doubles, Challengers or ITF even
 and weekly rankings to 8 June 2026 are by Jeff Sackmann, from his `tennis_atp` and
 `tennis_wta` repositories, which have been unreachable since about September 2026. Later
 matches, to November 2026, are by [TennisMyLife](https://stats.tennismylife.org), whose
-author allows this project to use them. `data_coverage` always gives the current end dates.
+author allows this project to use them. The charted matches, to November 2026, are by the volunteers
+of Tennis Abstract's [Match Charting Project](https://github.com/JeffSackmann/tennis_MatchChartingProject).
+`data_coverage` always gives the current end dates.
 
 ## Run your own copy
 
@@ -132,7 +136,7 @@ else. `npx -y opentennisdata info` shows what was built and where the data ends.
 must hold every season you want, and its matches must use the player ids in its player
 files. `--scope all` also reads Challengers, ITF and amateur-era files, which are less tested.
 
-3. **Connect a client.** This starts the server over stdio, with all twelve tools:
+3. **Connect a client.** This starts the server over stdio, with all thirteen tools:
 
 ```bash
 claude mcp add opentennisdata -- npx -y opentennisdata
@@ -171,6 +175,22 @@ early 2026. It never changes a value they have. The `source` and `stats_source` 
 which rows are TennisMyLife's, and the tools' results then credit it too. Later syncs keep
 the files; `--no-tennismylife` leaves them out. Do not pass on the files, or a database
 built with them.
+
+### Playing style
+
+`playing_style` needs the [Match Charting Project](https://github.com/JeffSackmann/tennis_MatchChartingProject)'s
+files. Download these four, and the same four with `charting-w-` for the women, into a folder:
+`charting-m-stats-Overview.csv`, `charting-m-stats-Rally.csv`,
+`charting-m-stats-ServeDirection.csv` and `charting-m-stats-NetPoints.csv`. They are licensed
+CC BY-NC-SA 4.0: credit the project, and no commercial use. Then build with that folder too:
+
+```bash
+npx -y opentennisdata sync --source ./my-tennis-files --charting ./charting
+```
+
+A chart is used only if its match is in your other files and the chart covers all of it. Later
+syncs keep the files; `--no-charting` leaves them out. Without them the other tools work as
+before.
 
 ## Running a hosted server
 
@@ -397,7 +417,10 @@ src/
   tennis.ts    queries behind the tools
   leaders.ts   ranked lists across a tour
   pressure.ts  tight situations against a player's own level, and against luck
-  server.ts    the MCP server and its twelve tools
+  style.ts     how a player plays, against others on the same surface in the same years
+  tennismylife.ts, charting.ts  the files a user can add: later matches, charted matches
+  plausible.ts leaves out serve statistics that the score rules out
+  server.ts    the MCP server and its thirteen tools
   db.ts        the read-only database
   sql.ts, sql-worker.ts  run_sql's own process and its limits
   stdio.ts, http.ts, cli.ts
@@ -417,7 +440,9 @@ site/          the landing page
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): credit required,
 non-commercial use only, share alike. Matches after June 2026 by
 [TennisMyLife](https://stats.tennismylife.org), used on the hosted server with permission.
-Neither is part of this repository or the npm package. See [DATA_LICENSE.md](DATA_LICENSE.md).
+Charted matches by the volunteers of Tennis Abstract's
+[Match Charting Project](https://github.com/JeffSackmann/tennis_MatchChartingProject), CC BY-NC-SA 4.0.
+None of it is part of this repository or the npm package. See [DATA_LICENSE.md](DATA_LICENSE.md).
 
 **Code, skills and docs:** [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE).
 The Apache license does not cover the data. The figures the guardrails skill quotes

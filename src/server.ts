@@ -7,6 +7,7 @@ import { LEADER_STATS, type LeaderStat, STATS, isRate, leaders, statShare, still
 import { ATTRIBUTION, ELO_NOTE, FULL_CREDIT_URL, Notes, creditLine, footer } from './notes.js';
 import { dbPath } from './paths.js';
 import { type PressureRow, SITUATIONS, SITUATION_IDS, pressureLeaders, pressureProfile } from './pressure.js';
+import { MIN_CHARTED, type StyleRow, TRAITS, TRAIT_IDS, type TraitId, hasCharting, playingStyle, styleLeaders } from './style.js';
 import {
   CATEGORIES, type MatchFilters, type PlayerSummary, ROUNDS, SURFACES, TOURS, UserError,
   coverage, datasetMeta, eloAt, eloCalibration, eloPeaks, eloTop, eloYearEnd, forecast, headToHead, playerLabel,
@@ -166,7 +167,7 @@ const out = (shape: Record<string, z.ZodType>) =>
 
 // ── Server ──────────────────────────────────────────────────────────────────
 
-const instructions = (sql: boolean) => `Open Tennis Data: ATP and WTA tour-level singles since 1968 (Grand Slams, Masters / WTA 1000, other tour events, the finals, Olympics, Davis / BJK Cup), with serve and return statistics, weekly rankings, Elo ratings and a coverage table. Source: Tennis Abstract, and TennisMyLife for what came after it where the database holds that. Credit the data when you use it, with the line each result ends with (credit and license: ${FULL_CREDIT_URL}).
+const instructions = (sql: boolean) => `Open Tennis Data: ATP and WTA tour-level singles since 1968 (Grand Slams, Masters / WTA 1000, other tour events, the finals, Olympics, Davis / BJK Cup), with serve and return statistics, weekly rankings, Elo ratings, playing style from charted matches and a coverage table. Source: Tennis Abstract, and TennisMyLife for what came after it where the database holds that. Credit the data when you use it, with the line each result ends with (credit and license: ${FULL_CREDIT_URL}).
 
 - The data stops at a fixed date (data_coverage says which). Say "as of <that date>" for rankings, form and records; never present it as live.
 - Player ids carry their tour ('atp:104925', 'wta:216347'): ATP and WTA ids overlap. Tools take a name or an id; a name that fits several players is refused with the candidates.
@@ -177,9 +178,10 @@ const instructions = (sql: boolean) => `Open Tennis Data: ATP and WTA tour-level
 - When the data cannot answer a question, say so and why, then offer what it can compute. Do not fill the gap with general knowledge or a guess.
 - Take records and counts from a tool's totals${sql ? ' or a SQL count' : ''}, not by counting listed matches (lists are paged; player_matches totals the W-L and deciding sets of the whole filtered set), and check that the parts you quote add up to the totals you quote.
 - Ranked lists (most titles, best win rate, longest streaks, most aces) come from leaders, one tour at a time. pressure says whether tie-breaks, deciding sets, comebacks, finals and break points went better than a player's own level explains, and whether the gap is more than luck: do not call a player clutch, or a choker, on a raw percentage.
+- How a player plays (rally length, net play, serve directions, winners and errors) comes from playing_style, which rests on the matches that volunteers have charted: say how many. It is no guide to who wins.
 ${sql
   ? '- run_sql takes read-only DuckDB SQL for anything the other tools do not cover; data_coverage with include_schema lists the tables, columns and codes.'
-  : '- This server has no run_sql. A question that needs a query across many matches and that leaders and pressure do not cover (the biggest upsets, specialists ranked across a tour) cannot be answered here: say so, give what the other tools show for the players named, and mention that a locally run Open Tennis Data server adds run_sql.'}`;
+  : '- This server has no run_sql. A question that needs a query across many matches and that leaders, pressure and playing_style do not cover (the biggest upsets, specialists ranked across a tour) cannot be answered here: say so, give what the other tools show for the players named, and mention that a locally run Open Tennis Data server adds run_sql.'}`;
 
 /** The most a run_sql answer holds. */
 const SQL_MAX_BYTES = 1_000_000;
@@ -753,7 +755,98 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     return ok(text, { player: p, level: lv, situations: shown, filters: flt, matches: res.matches, matches_with_break_points: res.matches_with_break_points, tour_list: null }, notes);
   }));
 
-  // ── 11. data_coverage ──
+  // ── 11. playing_style ──
+  const STYLE_VERDICTS: Record<StyleRow['verdict'], string> = {
+    higher: 'higher than others', lower: 'lower than others', like_others: 'like others', too_few: 'too few charted matches to judge',
+  };
+  server.registerTool('playing_style', {
+    title: 'Playing style',
+    description: 'How a player plays, from matches charted shot by shot (Tennis Abstract\'s Match Charting Project): short and long points and how many of each were won, net play, winners, unforced errors, forehand share of the winners, and first-serve directions. Each number is set against other players on the same surface in the same years, with a margin for luck and the share of the tour\'s charted players below it. compare_with puts a second player of the same tour beside the first. Without a player: who on a tour has most (or least) of one trait. Use it for "how does X play?", "who comes to the net most?", "where does X serve?", "does X like long rallies?". Only some matches are charted; it says how many. It describes style and does not say who would win.',
+    inputSchema: {
+      player: playerIn().optional().describe('One player: a name or a player_id. Leave it out for a list across a tour (then give tour and trait).'),
+      compare_with: z.string().optional().describe('A second player of the same tour (name or id), side by side with the first.'),
+      tour: tourIn,
+      trait: z.enum(TRAIT_IDS).optional().describe('One trait. Needed for a list; with a player the default is all of them.'),
+      ...filterIn,
+      opponent_rank_max: z.number().int().min(1).optional().describe('Only matches against opponents ranked this or better at the time, e.g. 10.'),
+      active_only: z.boolean().default(false).describe('List: only players with a match in the last 52 weeks of the data.'),
+      min_matches: z.number().int().min(MIN_CHARTED).optional().describe(`List: the fewest charted matches to be listed (default and least ${MIN_CHARTED}).`),
+      lowest_first: z.boolean().default(false).describe('List: least of the trait first.'),
+      limit: z.number().int().min(1).max(100).default(10).describe('List: how many players.'),
+    },
+    outputSchema: out({ players: z.array(any), tour_list: any }),
+    annotations: { title: 'Playing style', ...readOnly },
+  }, async ({ player, compare_with, tour, trait, opponent_rank_max, active_only, min_matches, lowest_first, limit, ...f }) => run(async db => {
+    const flt = filters(f, { opponent_rank_max });
+    const meta = await datasetMeta(db);
+    if (!hasCharting(meta)) {
+      throw new UserError('This copy of the data has no charted matches, and nothing else in it says how long the points were, where the serves went or how often a player came to the net. So the question cannot be answered here. surface_splits has serve and return rates. (To add charted matches to a copy of your own: opentennisdata sync --charting <folder>.)');
+    }
+    const charted = JSON.parse(meta['charting']!) as { matches: Record<string, number>; last: Record<string, string> };
+    const yardstick = 'Others: what all charted players of the tour averaged on the same surface in the same years, with the player\'s own matches left out. A gap within the margin is no difference: it is what luck from match to match allows.';
+    const aboutTraits = (ids: readonly TraitId[]) => {
+      const notes: string[] = [];
+      if (ids.includes('winners') || ids.includes('unforced_errors')) notes.push('What counts as a winner or an unforced error is the judgement of whoever charted the match. Charters differ by about 1.5 per 100 points, so the margin is never smaller than that.');
+      if (ids.includes('short_rallies_won') || ids.includes('long_rallies_won')) notes.push('Points won by length follow how good a player is as much as how they play: strong players win more of both. What tells the style is which of the two gaps is larger.');
+      return notes;
+    };
+    const line = (x: Row) => `${x['pct']}% of ${x['of']}; others ${x['others_pct']}% (${signed(x['difference'])}, margin ±${n(x['luck_margin'])})`;
+
+    if (!player) {
+      if (compare_with) throw new UserError('compare_with needs a player to compare with.');
+      if (!tour || !trait) throw new UserError(`Give a player, or a tour and a trait for a list (${TRAIT_IDS.join(', ')}).`);
+      const res = await styleLeaders(db, tour, { trait, filters: flt, min_matches, active_only, lowest_first, limit });
+      const notes = new Notes()
+        .add(`Charted by volunteers of the Tennis Abstract Match Charting Project: ${n(charted.matches[tour])} ${tour.toUpperCase()} matches, to ${n(charted.last[tour])}. They choose the matches, so many players have too few to be listed, and someone missing here may have more of it.`)
+        .add(yardstick);
+      notes.noRanks(meta, tour, flt);
+      if (!flt.year && !flt.since && !active_only) notes.add('The order is by the raw share, over all years. The game has changed (players came to the net twice as often in the 1980s and 1990s): for one era give a year or since, for today active_only.');
+      for (const x of aboutTraits([trait])) notes.add(x);
+      const text = res.leaders.length ? [
+        `${tour.toUpperCase()}, ${res.label.toLowerCase()}, % of ${res.of}${describeFilters(flt)}${active_only ? ', players still playing' : ''}; at least ${res.min_matches} charted matches, ${res.qualified} players. ${lowest_first ? 'Lowest' : 'Highest'} first:`,
+        ...res.leaders.map(x => `${x['rank']}. ${x['name']} [${x['player_id']}] ${x['country'] ?? ''}: ${x['pct']}%; others ${x['others_pct']}% (${signed(x['difference'])}, margin ±${n(x['luck_margin'])}), ${x['charted_matches']} matches${x['verdict'] === 'like_others' ? ' (within the margin)' : ''}`),
+      ].join('\n') : `No ${tour.toUpperCase()} player has ${res.min_matches} charted matches${describeFilters(flt)}: too few to rank anyone on this.`;
+      return ok(text, { players: [], filters: flt, tour_list: { tour, active_only, lowest_first, ...res } }, notes);
+    }
+
+    const A = await resolvePlayer(db, player, tour);
+    const B = compare_with ? await resolvePlayer(db, compare_with, tour) : undefined;
+    if (B && B.player.tour !== A.player.tour) throw new UserError(`${A.player.name} is ${A.player.tour.toUpperCase()} and ${B.player.name} is ${B.player.tour.toUpperCase()}: each tour has its own averages, so the two are not compared.`);
+    if (B && B.player.player_id === A.player.player_id) throw new UserError('Give two different players.');
+    const who = B ? [A.player, B.player] : [A.player];
+    const ids = trait ? [trait] : TRAIT_IDS;
+    const res = await playingStyle(db, A.player.tour, who.map(p => p.player_id), flt, ids);
+    const players = who.map((p, i) => ({ player: p, ...res[i]! }));
+    const notes = new Notes().add(resolvedNote(player, A)).add(B && compare_with && resolvedNote(compare_with, B));
+    const some = players.filter(p => p.charted_matches > 0);
+    if (some.length) {
+      notes.add('Charted by volunteers of the Tennis Abstract Match Charting Project. They choose the matches, mostly big events and strong opponents: a good picture of how a player plays there, not a random sample.')
+        .add(yardstick)
+        .add(some.some(p => p.charted_matches < MIN_CHARTED) && `Under ${MIN_CHARTED} charted matches there is no verdict: say that the data is too thin, not what the numbers suggest.`)
+        .add(B && some.length === 2 && 'Compare the two by their gaps to others, not by the raw shares: their matches were on different surfaces and in different years.')
+        .add(some.some(p => p.player.hand === 'L') && (!trait || trait.startsWith('serve_')) && `${some.filter(p => p.player.hand === 'L').map(p => p.player.name).join(' and ')} ${some.filter(p => p.player.hand === 'L').length > 1 ? 'are' : 'is'} left-handed and most of the others are not: some of the gap in serve directions is just that.`)
+        .add(!!opponent_rank_max && 'The rank filter applies to the player\'s own matches. The others are measured in all theirs, so points won will look low against top opponents.');
+      for (const x of aboutTraits(ids)) notes.add(x);
+      if (!trait) notes.add('Not here because it does not hold up: playing differently on break points or game points did not repeat from one half of a player\'s matches to the other. Style did not improve Elo\'s forecasts either: do not turn it into a win chance.');
+    }
+    notes.noRanks(meta, A.player.tour, flt);
+    const head = (p: typeof players[number]) => p.charted_matches
+      ? `${p.player.name} [${p.player.player_id}]: ${p.charted_matches} of ${p.matches} matches charted${describeFilters(flt)}, ${p.first_charted} to ${p.last_charted}, ${p.charted_points} points. Won ${pct(p.win_pct_charted)} of the charted matches, ${pct(p.win_pct)} of all.`
+      : `${p.player.name} [${p.player.player_id}]: none of ${p.matches} matches${describeFilters(flt)} is charted, so the data does not say how they play${p.matches ? ' there' : ''}.`;
+    const verdict = (x: StyleRow) => `${STYLE_VERDICTS[x.verdict]}${x.higher_than_pct_of_players === null ? '' : `; above ${x.higher_than_pct_of_players}% of players`}`;
+    const text = [
+      ...players.map(head),
+      ...(some.length ? [''] : []),
+      ...(B ? ids.flatMap(k => {
+        const rows = some.flatMap(p => p.traits.filter(x => x.trait === k).map(x => `- ${p.player.name}: ${line(x)}: ${verdict(x)}`));
+        return rows.length ? [`${TRAITS[k].label}:`, ...rows] : [];
+      }) : some.flatMap(p => p.traits.map(x => `${x.label}: ${line(x)}: ${verdict(x)}`))),
+      ...(some.some(p => p.compared_with_players) ? ['', `"Above x% of players": by the gap to others, among the ${some[0]!.compared_with_players} other ${A.player.tour.toUpperCase()} players with ${MIN_CHARTED} or more charted matches${describeFilters(flt)}. Between about 25% and 75% is ordinary, even where the gap is beyond luck.`] : []),
+    ].join('\n');
+    return ok(text, { players, filters: flt, tour_list: null }, notes);
+  }));
+
+  // ── 12. data_coverage ──
   server.registerTool('data_coverage', {
     title: 'Data coverage',
     description: `What the data holds and how complete it is: version, source, build date, the last match and ranking per tour, row counts, license, the Elo method, and the measured share of filled values per column by tour and decade (or year). include_schema adds every table and column, the codes (category, level, round, entry, outcome) and column notes${sql ? ', for writing run_sql queries' : ''}. Check it before trusting a statistic from an early era.`,
@@ -772,7 +865,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
   }, async ({ table, tour, column, category, from_year, to_year, by, include_schema }) => run(async db => {
     const meta = await datasetMeta(db);
     const SUMMARY: Record<string, string[]> = {
-      matches: ['has_stats', 'has_game_stats', 'minutes', 'winner_rank', 'winner_seed', 'winner_age', 'winner_ht'],
+      matches: ['has_stats', 'has_game_stats', 'charted', 'minutes', 'winner_rank', 'winner_seed', 'winner_age', 'winner_ht'],
       players: ['dob', 'hand', 'height_cm', 'country', 'wikidata_id'],
       rankings: ['weekly_lists'],
     };
@@ -789,8 +882,10 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       elo: JSON.parse(meta['elo'] ?? '{}') as Row,
       warnings: JSON.parse(meta['warnings'] ?? '[]') as string[],
       tennismylife: meta['tennismylife'] ? JSON.parse(meta['tennismylife']) as Row : null,
+      charting: meta['charting'] ? JSON.parse(meta['charting']) as Row : null,
+      statistics_left_out: meta['statistics_left_out'] ? JSON.parse(meta['statistics_left_out']) as Row : null,
     };
-    const tml = dataset.tennismylife;
+    const tml = dataset.tennismylife, charts = dataset.charting, leftOut = dataset.statistics_left_out;
     const byCol = new Map<string, Row[]>();
     for (const r of cov) {
       const k = `${r['tour']} ${r['column_name']}`;
@@ -800,6 +895,8 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       `Open Tennis Data ${dataset.version} (built ${dataset.built_at}; schema ${dataset.schema_version}); ${dataset.scope}.`,
       `Source: ${dataset.source}.`,
       ...(tml ? [`Later matches from TennisMyLife (${tml['url']}): ${Object.entries(tml['matches'] as Row).map(([t, k]) => `${k} ${t.toUpperCase()} from ${(tml['first'] as Row)[t]}`).join(', ')}; and serve statistics for ${n(tml['stats_filled'])} earlier matches.`] : []),
+      ...(charts ? [`Charted matches (rally lengths, serve directions, net play) from the Tennis Abstract Match Charting Project (${charts['url']}): ${Object.entries(charts['matches'] as Row).map(([t, k]) => `${k} ${t.toUpperCase()}, ${(charts['first'] as Row)[t]} to ${(charts['last'] as Row)[t]}`).join('; ')}.`] : []),
+      ...(leftOut ? [`Serve statistics left out of ${n(leftOut['matches'])} matches because the source has fewer points than the score takes: they count as missing.`] : []),
       ...TOURS.map(t => {
         const d = dataset.data_through[t]!;
         return `${t.toUpperCase()}: ${n(d.matches)} matches, ${n(d.first_match)} to ${n(d.last_match)}; rankings to ${n(d.last_ranking)}.`;
@@ -811,7 +908,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
       `Filled share, ${table}${category ? ` (${category})` : ''}, by ${table === 'players' ? 'tour' : by}${table === 'players' ? ' (players with at least one match)' : ''}:`,
       ...[...byCol].map(([k, rs]) => `${k}: ${rs.map(r => `${r['period'] ?? 'all'} ${Math.round(Number(r['filled_share']) * 100)}%`).join(', ')}`),
     ];
-    const notes = new Notes().add('has_stats: both sides have serve-point statistics; has_game_stats: service games too (needed for hold and break). weekly_lists: ranking lists per year out of 52.');
+    const notes = new Notes().add('has_stats: both sides have serve-point statistics; has_game_stats: service games too (needed for hold and break). charted: the match has a shot-by-shot chart (playing_style). weekly_lists: ranking lists per year out of 52.');
     let extra: Row = { tables: [], codes: null, column_notes: null };
     if (include_schema) {
       const tables = await schema(db);
@@ -823,7 +920,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     return ok(lines.join('\n'), { dataset, coverage: cov, ...extra }, notes);
   }));
 
-  // ── 12. run_sql ──
+  // ── 13. run_sql ──
   if (sql) {
     const maxCap = opts.sqlMaxRows ?? 1000;
     const timeoutMs = opts.sqlTimeoutMs ?? 10_000;
@@ -832,7 +929,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     const perMinute = limit ? ` At most ${limit.perMinute} queries a minute ${limit.who ?? 'per caller'}: answer several questions in one query where you can.` : '';
     server.registerTool('run_sql', {
       title: 'Run SQL (read-only)',
-      description: `One read-only DuckDB SELECT over the tables players, tournaments, matches, player_matches (every match from each player's side: won, player_score, opponent_*, ace/svpt/... for the player, opp_* for the opponent), rankings, elo_ratings, coverage and dataset_info. Player ids are tour-qualified ('atp:104925'). Leave walkovers out of W-L (outcome <> 'walkover'); filter on has_stats / has_game_stats before averaging statistics and never treat NULL as 0. Up to ${maxCap} rows, ${SQL_MAX_BYTES / 1e6} MB, ${timeoutMs / 1000}s.${perMinute} Call data_coverage with include_schema for the columns and codes.`,
+      description: `One read-only DuckDB SELECT over the tables players, tournaments, matches, player_matches (every match from each player's side: won, player_score, opponent_*, ace/svpt/... for the player, opp_* for the opponent), rankings, elo_ratings, charted_matches (rally lengths, net points, winners, serve directions per player, for matches that volunteers charted), coverage and dataset_info. Player ids are tour-qualified ('atp:104925'). Leave walkovers out of W-L (outcome <> 'walkover'); filter on has_stats / has_game_stats before averaging statistics and never treat NULL as 0. Up to ${maxCap} rows, ${SQL_MAX_BYTES / 1e6} MB, ${timeoutMs / 1000}s.${perMinute} Call data_coverage with include_schema for the columns and codes.`,
       inputSchema: {
         sql: z.string().min(1).max(20_000).describe('A single SELECT (WITH … SELECT is fine).'),
         max_rows: z.number().int().min(1).max(maxCap).default(Math.min(200, maxCap)),

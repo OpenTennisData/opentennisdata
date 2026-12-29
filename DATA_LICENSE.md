@@ -14,8 +14,14 @@ The match, player and ranking data up to June 2026 come from the `tennis_atp` an
 
 A database built from them carries the same license, and so do the tables derived from the
 source: `elo_ratings`, `elo_calibration`, `coverage`, and the event links in `tournaments`.
+
+The `charted_matches` table comes from Tennis Abstract's
+[Match Charting Project](https://github.com/JeffSackmann/tennis_MatchChartingProject), under the
+same license. Its volunteers watched and charted every one of those matches: credit the project
+when you use the table or the `playing_style` tool.
+
 To build your own copy, get the files yourself and pass their folder to
-`opentennisdata sync --source <folder>`.
+`opentennisdata sync --source <folder>`, and the charting files with `--charting <folder>`.
 
 ## TennisMyLife
 
@@ -58,6 +64,9 @@ Data:
   Olympic events the ATP filed as tour events until 2021;
 - links tournament editions into events across years, code changes and renames;
 - drops a handful of rows with the same player on both sides;
+- leaves out the serve statistics of about 100 matches where they are impossible for the
+  score, such as 14 points for a 6-4 7-6 win (the ids are in `dataset_info`);
+- ties charted matches to the match data, and leaves out charts that miss part of a match;
 - adds TennisMyLife's matches and statistics, on the hosted server and where a user added
   them, without changing a value Tennis Abstract has;
 - adds Elo ratings, calibrated forecasts and a coverage table, all computed from the

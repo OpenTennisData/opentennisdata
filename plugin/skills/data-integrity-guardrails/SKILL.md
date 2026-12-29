@@ -1,6 +1,6 @@
 ---
 name: data-integrity-guardrails
-description: Rules for reporting tennis numbers from the Open Tennis Data MCP server (ATP and WTA since 1968) without misleading anyone. Use whenever you answer a tennis question with its tools (player_profile, head_to_head, surface_splits, elo, leaders, pressure, run_sql and the rest), before stating a record, a rate, a streak, a ranking count or a comparison across eras or tours, and when a question asks for something the data does not hold. The other Open Tennis Data skills build on it.
+description: Rules for reporting tennis numbers from the Open Tennis Data MCP server (ATP and WTA since 1968) without misleading anyone. Use whenever you answer a tennis question with its tools (player_profile, head_to_head, surface_splits, elo, leaders, pressure, playing_style, run_sql and the rest), before stating a record, a rate, a streak, a ranking count or a comparison across eras or tours, and when a question asks for something the data does not hold. The other Open Tennis Data skills build on it.
 license: Apache-2.0. The references/ files quote figures from CC BY-NC-SA 4.0 data.
 ---
 
@@ -79,6 +79,12 @@ differs from official records.
   differ from official ones: say "in this data".
 - Call a player clutch, or weak under pressure, only when `pressure` finds a gap beyond
   luck. A high tie-break or deciding-set record on its own mostly shows a good player.
+- Describe how someone plays (long rallies, net play, where they serve) only from
+  `playing_style`, never from reputation. Say how many matches are charted; volunteers pick
+  them. Under 10 charted matches there is no verdict: say the data is too thin. Go by the gap
+  to others, not the raw share, and call a player exceptional only when they are also above
+  about 75% of the tour's players, or below 25%. Style is no win chance, and there is no
+  finding in it on how anyone plays break points or game points.
 - Name an event by its season, not its start date's year. Each match carries a `season`,
   and they differ at the turn of the year: the United Cup dated 27 December 2024 is the
   2025 edition, played in January 2025.
@@ -100,6 +106,9 @@ at a limit and cannot be made smaller.
 
 - Use `player_matches` for anything per player. It holds every match twice, once from
   each side.
+- `charted_matches` holds counts per player per charted match, a selection that leans to big
+  events and strong opponents. Sum the counts before you divide, want 10 or more matches, and
+  compare on the same surface in the same years.
 - Filter `outcome <> 'walkover'` for W-L; filter `has_stats` (or `has_game_stats`)
   before you sum statistics. Never `coalesce(x, 0)` a statistic.
 - For "the chance Elo gave", use `elo_ratings.forecast_win_prob` (calibrated), not

@@ -16,8 +16,8 @@ needs no account and no key, and adds six skills. It only reads data and changes
 
 ## What is in it
 
-- **Twelve tools:** players, head to heads, matches, surfaces, rankings, draws, Elo, ranked
-  lists, pressure situations, data coverage and read-only SQL.
+- **Thirteen tools:** players, head to heads, matches, surfaces, rankings, draws, Elo, ranked
+  lists, pressure situations, playing style, data coverage and read-only SQL.
 - **Six skills:** reading the data without mistakes, match previews, surface specialists,
   upsets, pressure, and two players at their best.
 
@@ -34,6 +34,7 @@ The server receives the questions your app sends to its tools. The
 [Help](https://opentennisdata.com/help) covers limits and problems.
 
 Data by Jeff Sackmann / [Tennis Abstract](https://www.tennisabstract.com/), licensed
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), and later matches by
-[TennisMyLife](https://stats.tennismylife.org), used with permission. The code and skills
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), charted matches by the volunteers of
+its [Match Charting Project](https://github.com/JeffSackmann/tennis_MatchChartingProject) under the
+same license, and later matches by [TennisMyLife](https://stats.tennismylife.org), used with permission. The code and skills
 are Apache 2.0. The figures the skills quote from the data are CC BY-NC-SA 4.0.

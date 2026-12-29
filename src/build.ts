@@ -2,8 +2,10 @@ import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 import { DuckDBConnection, DuckDBInstance } from '@duckdb/node-api';
+import { CHARTING_PAGE, type Charted, chartingFiles, importCharting } from './charting.js';
 import { ELO_PARAMS, buildElo, calibrateElo } from './elo.js';
 import { type Edition, linkEvents } from './events.js';
+import { type LeftOut, dropImpossibleStats } from './plausible.js';
 import { type Imported, TENNISMYLIFE, TENNISMYLIFE_PAGE, importTennisMyLife, ranksFromLists, tennisMyLifeFiles } from './tennismylife.js';
 
 // The pipeline: source CSVs -> one DuckDB file.
@@ -18,7 +20,9 @@ import { type Imported, TENNISMYLIFE, TENNISMYLIFE_PAGE, importTennisMyLife, ran
 //   atp_matches_amateur.csv                   pre-Open-era Slams and Davis Cup (1877–1967)
 // Beside them, csv/tml/ may hold season files the user downloaded from
 // TennisMyLife (`sync --tennismylife <folder>`), which add what came after the
-// archive was taken (see tennismylife.ts).
+// archive was taken (see tennismylife.ts), and csv/charting/ the files of the
+// Match Charting Project (`sync --charting <folder>`), which say how players
+// play (see charting.ts).
 // Doubles files are left out (different columns; ATP 2000–2020 only, and
 // updates stopped in late 2020).
 //
@@ -31,7 +35,7 @@ import { type Imported, TENNISMYLIFE, TENNISMYLIFE_PAGE, importTennisMyLife, ran
 
 export const SCHEMA_VERSION = 1;
 export type Scope = 'tour' | 'all';
-const TABLES = ['players', 'tournaments', 'matches', 'rankings', 'elo_ratings', 'elo_calibration', 'coverage'] as const;
+const TABLES = ['players', 'tournaments', 'matches', 'rankings', 'elo_ratings', 'elo_calibration', 'charted_matches', 'coverage'] as const;
 
 const TOURS = ['atp', 'wta'] as const;
 type Tour = typeof TOURS[number];
@@ -162,6 +166,8 @@ export interface BuildInfo {
   scope?: Scope;
   /** When the user added TennisMyLife's files, if they did. */
   tennismylife_added_at?: string;
+  /** When the user added the Match Charting Project's files, if they did. */
+  charting_added_at?: string;
 }
 
 export async function build(csvRoot: string, outPath: string, info: BuildInfo, log = (_: string) => {}) {
@@ -182,7 +188,8 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
   // publishes a release only when this changes.
   const hash = createHash('sha256');
   const tml = tennisMyLifeFiles(join(csvRoot, 'tml')).filter(f => have.includes(f.tour as Tour));
-  for (const f of [...TOURS.flatMap(t => [...files[t].matches, ...files[t].rankings, ...files[t].players]), ...tml.map(f => f.path)].sort()) {
+  const charting = chartingFiles(join(csvRoot, 'charting')).filter(f => have.includes(f.tour));
+  for (const f of [...TOURS.flatMap(t => [...files[t].matches, ...files[t].rankings, ...files[t].players]), ...tml.map(f => f.path), ...charting.map(f => f.path)].sort()) {
     hash.update(relative(csvRoot, f)).update('\0').update(readFileSync(f)).update('\0');
   }
   const inputsSha256 = hash.digest('hex');
@@ -332,6 +339,8 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
       )
       ORDER BY tour, tourney_date, tourney_id, round_order, match_num
     `);
+    const leftOut = await dropImpossibleStats(c);
+    log(`  serve statistics left out as impossible for the score: ${leftOut.matches} matches`);
 
     const rankSelects = have.filter(t => files[t].rankings.length).map(tour => `
       SELECT '${tour}' AS tour, ranking_date, "rank", player, points
@@ -441,6 +450,7 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
     log(`  elo_ratings: ${eloRows} rows, forecasts calibrated (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 
     await createPlayerMatchesView(c);
+    const charted = await importCharting(c, charting, log);
     await run('coverage', COVERAGE_SQL);
 
     const { failures, warnings } = await checkIntegrity(c);
@@ -448,7 +458,7 @@ export async function build(csvRoot: string, outPath: string, info: BuildInfo, l
     if (failures.length) throw new Error(`Integrity checks failed:\n  ${failures.join('\n  ')}`);
     log('  integrity checks passed');
 
-    const meta = await manifestOf(c, info, scope, imported);
+    const meta = await manifestOf(c, info, scope, imported, leftOut, charted);
     meta['inputs_sha256'] = inputsSha256;
     if (warnings.length) meta['warnings'] = JSON.stringify(warnings);
     await c.run(`CREATE TABLE dataset_info (key VARCHAR PRIMARY KEY, value VARCHAR)`);
@@ -519,6 +529,7 @@ const UNIQUE_KEYS: [string, string][] = [
   ['rankings', 'tour, ranking_date, player_id'],
   ['elo_ratings', 'player_id, match_id'],
   ['elo_calibration', 'tour, best_of, basis'],
+  ['charted_matches', 'match_id, player_id'],
   ['coverage', 'table_name, tour, year, category, level, column_name'],
 ];
 
@@ -536,6 +547,7 @@ async function checkIntegrity(c: DuckDBConnection): Promise<{ failures: string[]
     ['matches with an unknown tournament', `SELECT count(*) FROM matches WHERE tournament_id NOT IN (SELECT tournament_id FROM tournaments)`, true],
     ['matches without an event', `SELECT count(*) FROM matches WHERE event_id IS NULL`, true],
     ['Elo rows with an unknown match', `SELECT count(*) FROM elo_ratings WHERE match_id NOT IN (SELECT match_id FROM matches)`, true],
+    ['charted matches that are not in matches', `SELECT count(*) FROM charted_matches c ANTI JOIN player_matches p ON p.match_id = c.match_id AND p.player_id = c.player_id AND p.opponent_id = c.opponent_id`, true],
     // The source ranking files list some players its player file lacks.
     ['ranking rows with an unknown player', `SELECT count(*) FROM rankings WHERE player_id NOT IN (SELECT player_id FROM players)`, false],
   ];
@@ -581,12 +593,13 @@ const COVERAGE_SQL = `
     SELECT tour, year, category, level, count(*) AS "rows",
            count(*) FILTER (WHERE has_stats) AS has_stats,
            count(*) FILTER (WHERE has_game_stats) AS has_game_stats,
+           count(*) FILTER (WHERE match_id IN (SELECT match_id FROM charted_matches)) AS charted,
            ${COVERAGE_MATCH_COLS.map(c => `count(${c}) AS ${c}`).join(', ')}
     FROM matches GROUP BY ALL
   ),
   matches_long AS (
     SELECT 'matches' AS table_name, tour, year, category, level, column_name, "rows", filled
-    FROM m UNPIVOT (filled FOR column_name IN (has_stats, has_game_stats, ${COVERAGE_MATCH_COLS.join(', ')}))
+    FROM m UNPIVOT (filled FOR column_name IN (has_stats, has_game_stats, charted, ${COVERAGE_MATCH_COLS.join(', ')}))
   ),
   p AS (
     SELECT tour, count(*) AS "rows", ${COVERAGE_PLAYER_COLS.map(c => `count(${c}) AS ${c}`).join(', ')}
@@ -610,7 +623,7 @@ const COVERAGE_SQL = `
 
 // ── Manifest ────────────────────────────────────────────────────
 
-async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope, tml: Imported | null): Promise<Record<string, string>> {
+async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope, tml: Imported | null, leftOut: LeftOut, charted: Charted | null): Promise<Record<string, string>> {
   const q = async (sql: string) => (await c.runAndReadAll(sql)).getRowObjectsJson();
   const span = await q(`
     SELECT tour, count(*) AS matches, min(tourney_date)::VARCHAR AS first, max(tourney_date)::VARCHAR AS last
@@ -638,12 +651,18 @@ async function manifestOf(c: DuckDBConnection, info: BuildInfo, scope: Scope, tm
     meta[`${t}_last_match`] = String(r['last']);
   }
   for (const r of lastRanking) meta[`${r['tour']}_last_ranking`] = String(r['d']);
+  // Matches whose serve statistics were impossible for their score, by id: they count as having none.
+  if (leftOut.matches) meta['statistics_left_out'] = JSON.stringify(leftOut);
+  if (charted) {
+    meta['charting'] = JSON.stringify({ url: CHARTING_PAGE, added_at: info.charting_added_at ?? null, ...charted });
+    meta['attribution'] += ` Charted matches (charted_matches) by the volunteers of the Tennis Abstract Match Charting Project (${CHARTING_PAGE}), CC BY-NC-SA 4.0.`;
+  }
   if (tml) {
     // Whoever reads this database must learn from the database itself which
     // rows are TennisMyLife's and that they may not be passed on.
     meta['tennismylife'] = JSON.stringify({ url: TENNISMYLIFE, added_at: info.tennismylife_added_at ?? null, ...tml });
     meta['license'] = `Rows from Tennis Abstract: ${meta['license']}. Rows from TennisMyLife (source or stats_source = 'tennismylife'): personal, educational and non-commercial research use only, not to be passed on (terms: ${TENNISMYLIFE_PAGE}).`;
-    meta['attribution'] = `${meta['attribution']!.replace(/ The derived tables.*$/, '')} Later matches, and serve statistics it lacks, by TennisMyLife (${TENNISMYLIFE}).`;
+    meta['attribution'] = `${meta['attribution']!.replace(/ The derived tables[^.]*\./, '')} Later matches, and serve statistics it lacks, by TennisMyLife (${TENNISMYLIFE}).`;
   }
   return meta;
 }

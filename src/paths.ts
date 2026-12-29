@@ -6,6 +6,8 @@ import { join, resolve } from 'node:path';
 //
 //   <home>/csv/atp/*.csv   the source CSVs, as found in the source
 //   <home>/csv/wta/*.csv
+//   <home>/csv/tml/*.csv        TennisMyLife's files, where added
+//   <home>/csv/charting/*.csv   the Match Charting Project's files, where added
 //   <home>/tennis.duckdb   the database the server reads (built from csv/)
 export function dataHome(): string {
   const env = process.env['OPENTENNISDATA_HOME'];
