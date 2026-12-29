@@ -64,5 +64,6 @@ Matches up to the 2026 French Open, players and rankings are by Jeff Sackmann / 
 ## Project
 
 - [Source code](https://github.com/OpenTennisData/opentennisdata): the MCP server, the data pipeline, the skills and the eval questions
+- [Glama listing](https://glama.ai/mcp/servers/OpenTennisData/opentennisdata): this server in Glama's directory of MCP servers
 - [Privacy policy](https://opentennisdata.com/privacy): what the hosted server receives and keeps
 - [Terms](https://opentennisdata.com/terms): the terms for the site and the hosted server
