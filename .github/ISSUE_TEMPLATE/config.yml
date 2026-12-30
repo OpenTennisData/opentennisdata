@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Help and set-up
+    url: https://opentennisdata.com/help
+    about: How to connect your AI app, what the data covers, the limits, and common problems.
+  - name: Report a security problem
+    url: https://opentennisdata.com/help#support
+    about: Please write to the address on the help page instead of opening a public issue.

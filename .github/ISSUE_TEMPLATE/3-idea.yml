@@ -1,0 +1,25 @@
+name: Idea
+description: A tennis question the tools should answer, or a new tool or skill.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The best ideas start with a real question. Live scores, betting, paid features and a data download [don't fit this project](https://github.com/OpenTennisData/opentennisdata/blob/main/CONTRIBUTING.md#what-doesnt-fit).
+  - type: textarea
+    id: question
+    attributes:
+      label: Which question should it answer?
+      placeholder: Who plays best in the week after winning a title?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What happens when you ask it today?
+      description: No answer, a slow one, or one you can't trust?
+  - type: textarea
+    id: idea
+    attributes:
+      label: How would you solve it?
+      description: Only if you have something in mind.

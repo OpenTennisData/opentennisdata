@@ -1,0 +1,44 @@
+name: Wrong answer
+description: A result, record or statistic looks wrong or odd.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for checking us. Some totals differ from the official ones for a reason: see the [known differences](https://github.com/OpenTennisData/opentennisdata/blob/main/skills/data-integrity-guardrails/references/known-differences.md) first.
+
+        Issues are public, so leave out personal details. Please don't attach data files.
+  - type: textarea
+    id: question
+    attributes:
+      label: What did you ask?
+      placeholder: How many titles did Chris Evert win?
+    validations:
+      required: true
+  - type: textarea
+    id: answer
+    attributes:
+      label: What did you get?
+      description: Paste the answer. If your app lets you open the tool's own result, paste that too.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What do you think is right, and where does that come from?
+      description: For example the ATP, the WTA, a tournament's site or a newspaper, with a link if there is one. Another AI's answer is not a source.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Which AI app did you use?
+      placeholder: Claude, ChatGPT, Cursor
+  - type: dropdown
+    id: server
+    attributes:
+      label: Which server did you use?
+      options:
+        - The hosted server (mcp.opentennisdata.com)
+        - My own copy
+        - I don't know

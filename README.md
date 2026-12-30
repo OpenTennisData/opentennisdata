@@ -432,6 +432,12 @@ plugin/        the package for the Claude and ChatGPT directories
 site/          the landing page
 ```
 
+## Contributing
+
+Help is welcome, with or without code: report a wrong answer, suggest a question the tools should
+answer, or point us to a data source. What we need most is weekly rankings after 8 June 2026.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how, and the rules for data.
+
 ## Credits and licenses
 
 **Data:** [Jeff Sackmann](https://github.com/JeffSackmann) /

@@ -1,0 +1,44 @@
+name: Data source
+description: A source of tennis data this project could use.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        What we need most is weekly ATP and WTA rankings after 8 June 2026. Please send a link, not the files.
+  - type: input
+    id: link
+    attributes:
+      label: Link to the source
+    validations:
+      required: true
+  - type: textarea
+    id: covers
+    attributes:
+      label: What does it cover?
+      description: Tours, years, results or rankings or statistics, and how often it is updated.
+    validations:
+      required: true
+  - type: textarea
+    id: license
+    attributes:
+      label: What does it allow?
+      description: The license or terms, with a link. Write "I don't know" if you couldn't find any.
+    validations:
+      required: true
+  - type: dropdown
+    id: relation
+    attributes:
+      label: Is it yours?
+      options:
+        - "Yes, I own or run it"
+        - "No, I just know it"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: It holds completed results or rankings, not live scores or betting data.
+          required: true

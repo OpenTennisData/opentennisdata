@@ -1,0 +1,38 @@
+name: Something is broken
+description: An error, a connection that fails, or a tool that doesn't work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [help page](https://opentennisdata.com/help#troubleshooting) covers the common problems. For a security problem, write to [the address there](https://opentennisdata.com/help#support) instead of opening an issue.
+
+        Issues are public, so leave out personal details, passwords and keys.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and the error message if there was one.
+    validations:
+      required: true
+  - type: dropdown
+    id: server
+    attributes:
+      label: Which server did you use?
+      options:
+        - The hosted server (mcp.opentennisdata.com)
+        - My own copy
+        - I don't know
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Which AI app did you use?
+      placeholder: Claude, ChatGPT, Cursor
+  - type: input
+    id: versions
+    attributes:
+      label: For your own copy, which versions?
+      description: The version of opentennisdata and Node, and your operating system.
+      placeholder: opentennisdata 0.5.0, Node 24, macOS
